@@ -716,7 +716,7 @@ function splitWin(code,msg){const c=card_(code);cur_=null;
     win('Karta rozdzielona',list.map(row).join(''),[['OK',()=>cards(),'g']])},'g'],['Wróć',()=>manage(code),'']])}
 
 /* kody z telefonu i czytnika */
-function scanned(v){v=String(v).trim();const open=$('wm').style.display==='flex',i=$('wi');
+function scanned(v){v=String(v).trim();if(window.kasaLock)return window.kasaLock(v);const open=$('wm').style.display==='flex',i=$('wi');
  if(/^P\d+$/i.test(v)){if(!find(clean(v)))return 'Nie ma takiego paragonu.';cur_='ret';ret(v);return 'Paragon '+clean(v)}
  if(open&&i){i.value=v;if(cur_==='ret')ret(v);if(cur_==='paycard')use(v);if(cur_==='merge')[...$('wm').querySelectorAll('button')].find(b=>b.textContent==='Dodaj kartę').click();return 'Wpisano: '+v}
  const paying=$('cs')&&$('over').style.display!=='none';
@@ -735,6 +735,54 @@ function qr(page,title,text){cur_=page==='telefon.html'?'qr':'druk';const url=ne
   window.QRCode&&new QRCode($('qrc'),{text:url,width:420,height:420,correctLevel:QRCode.CorrectLevel.L})}
 function history(){cur_=null;win('Paragony',recs.slice(-40).reverse().map(r=>`<div class="ln"><span>${r.ret?'Zwrot':'Paragon'} ${r.no}, zam. ${r.order}<br><small>${E(r.date)}</small></span><span>${zl(r.total)} <button data-n="${r.no}">Pokaż</button></span></div>`).join('')||'Brak paragonów.',[]);
  $('wm').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>showRec(find(b.dataset.n)))}
+})();
+</script>
+<script>
+/* logowanie (jak w index) i dźwięki nr 2 „Klasyczna kasa” */
+(()=>{
+let ac,err='',paid=false;
+const S={klik:[[1850,0,.06]],blad:[[220,0,.15,.18],[220,.22,.15,.18]],pay:[[1850,0,.09],[1850,.14,.09],[2500,.28,.2]]};
+function snd(n){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();
+ for(const [f,s,l,v=.12] of S[n]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+.02+s;o.type='square';o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+l);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+l+.02)}}catch(e){}}
+const good=/^(Dodano zdj|Pobierz|Karta usunięta|Karty połączone|Usuń linie)/;
+const msgs=()=>[...document.querySelectorAll('#wm .er,#msg')].filter(e=>e.offsetParent).map(e=>e.textContent).filter(x=>x&&!good.test(x)&&!x.startsWith('Z karty')&&!x.startsWith('Wpisz numer i')).join();
+const d0=draw;draw=()=>{if(alertBar&&!good.test(alertBar))err=alertBar;d0()};
+const done0=done;done=(g,how)=>{paid=true;snd('pay');done0(g,how)};
+document.addEventListener('click',e=>{if(!e.target.closest('button,[onclick],#grid>*,#list>*'))return;const before=msgs();err='';paid=false;
+ setTimeout(()=>{if(paid)return;const m=msgs();snd(err||(m&&m!==before)||$('lk-msg').dataset.e?'blad':'klik');delete $('lk-msg').dataset.e})},true);
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+#lk{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#d9dee3;font-family:Arial,sans-serif;padding:8px;overflow:auto}
+#lk .box{width:min(720px,100%);background:#fff;box-shadow:0 8px 30px #0005;margin:auto}
+#lk header{background:#c8201c;color:#fff;font-weight:700;padding:10px 14px;display:flex;justify-content:space-between}
+#lk .in{display:flex;flex-wrap:wrap;gap:16px;padding:16px}
+#lk .who,#lk .keys{flex:1 1 250px}#lk h2{margin:0 0 6px;color:#14202b}#lk p{color:#555;margin:6px 0}
+#lk-pass{height:60px;border:2px solid #1479bd;font-size:36px;text-align:center;color:#14202b;line-height:58px;letter-spacing:6px}
+#lk-msg{color:#c8201c;font-weight:700;min-height:22px;margin-top:8px}
+#lk .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#lk button{min-height:clamp(48px,11vh,72px);border:0;border-radius:3px;background:#1479bd;color:#fff;font:700 26px Arial;box-shadow:inset 0 -4px 0 #0003;cursor:pointer;touch-action:manipulation}
+#lk button:active{filter:brightness(1.2);transform:translateY(2px)}
+#lk button.c{background:#c8201c}#lk button.b{background:#4a5866}#lk button.ok{background:#168044;grid-column:1/-1;font-size:20px}
+#lk-out{background:#c8201c;color:#fff;border:0;border-radius:3px;font-weight:700;padding:2px 12px;cursor:pointer}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="lk"><div class="box"><header><span>FAST POINT</span><span>Kasa 01</span></header><div class="in"><div class="who"><h2>Logowanie kasjera</h2><p>Wpisz hasło, aby otworzyć kasę</p><div id="lk-pass"></div><div id="lk-msg"></div><p>Hasło początkowe: 1234</p></div><div class="keys">${['7','8','9','4','5','6','1','2','3','C','0','⌫'].map(k=>`<button class="${k==='C'?'c':k==='⌫'?'b':''}" data-k="${k}">${k}</button>`).join('')}<button class="ok" data-k="ok">ZALOGUJ</button></div></div></div></div>`);
+let pin='',buf='';
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},pass=()=>get('kasaPass')||'1234',code=()=>get('kasaLoginCode')||'';
+const show=()=>$('lk-pass').textContent='•'.repeat(pin.length);
+const open=()=>{pin='';show();$('lk-msg').textContent='';$('lk').style.display='none';window.kasaLock=null};
+const lock=()=>{pin=buf='';show();$('lk-msg').textContent='';$('lk').style.display='flex';
+ window.kasaLock=v=>{if(v===code()&&v){open();return 'Kasa odblokowana'}return 'Kasa zablokowana. Zaloguj się.'}};
+const bad=t=>{pin='';show();$('lk-msg').textContent=t;$('lk-msg').dataset.e=1};
+function key(k){if(k==='ok'){pin===pass()?open():bad('Nieprawidłowe hasło');return}
+ pin=k==='C'?'':k==='⌫'?pin.slice(0,-1):(pin+k).slice(0,12);$('lk-msg').textContent='';show()}
+$('lk').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
+addEventListener('keydown',e=>{if(!window.kasaLock)return;e.stopImmediatePropagation();e.preventDefault();
+ if(e.key==='Enter'){if(buf&&buf===code())open();else key('ok');buf=''}
+ else if(e.key==='Backspace')key('⌫');else if(e.key.length===1){buf+=e.key;if(/\d/.test(e.key))key(e.key)}},true);
+const logout=()=>{close_();$('wm').style.display='none';o=[];ret=null;sel=-1;hide();draw();lock()};
+$('info').insertAdjacentHTML('beforeend','<button id="lk-out">Wyloguj</button>');$('lk-out').onclick=logout;
+lock();
 })();
 </script>
 </body></html>
