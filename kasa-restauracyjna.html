@@ -676,22 +676,49 @@ function ret(v,qty,msg){const r=find(clean(v));if(!r||r.ret)return askNo(r?'To j
   r.items.forEach((i,k)=>i.returned+=qty[k]);
   const z={no:nextNo(),order:r.order,date:new Date().toLocaleString('pl-PL'),items,total:sum,disc:0,ret:(code?'NA KARTĘ PODAR.':'GOTÓWKĄ')+'<br>NUMER ZAMÓWIENIA: '+r.order,gc:onCard,pay:'',cards};
   recs=[...recs,z].slice(-500);keep('kasaRestRec',recs);cur_=null;showRec(z,true)}
- function toCard(){cur_='card';win('Zwrot na kartę',`<p>Zeskanuj kartę lub zostaw puste, aby utworzyć nową.</p><input id="wi" inputmode="numeric"><div class="er" id="we"></div>`,[['Zwróć '+zl(sum),()=>{const c=$('wi').value.trim();if(c&&!card_(c))return $('we').textContent='Nie ma takiej karty.';pay(c||newCode())},'g'],['Wróć',()=>ret(r.no,qty)]])}}
+ function toCard(){cur_='card';win('Zwrot na kartę',`<p>Zeskanuj kartę lub zostaw puste, aby utworzyć nową.</p><input id="wi" inputmode="numeric"><div class="er" id="we"></div>`,[['Zwróć '+zl(sum),()=>{const c=$('wi').value.trim();if(c&&!card_(c))return $('we').textContent='Nie ma takiej karty.';if(c&&card_(c).blocked)return $('we').textContent='Karta jest zablokowana.';pay(c||newCode())},'g'],['Wróć',()=>ret(r.no,qty)]])}}
 
 /* karty podarunkowe */
 gcAsk=function(msg){cur_='paycard';win('Płatność kartą podarunkową',`<p>Zeskanuj kartę telefonem lub czytnikiem albo wpisz numer.</p><input id="wi" inputmode="numeric" placeholder="Numer karty"><div class="er">${msg||''}</div>`,[['Użyj karty',()=>use($('wi').value.trim()),'g']])};
-function use(code){const c=card_(code);if(!c)return gcAsk('Nie ma takiej karty.');if(!(c.balance>0))return gcAsk('Na karcie nie ma środków.');gcPart={code:c.code,o};cur_=null;$('wm').style.display='none';if(c.balance>=r2(total()))done(r2(total()),'Karta podarunkowa');else pay();draw()}
+function use(code){const c=card_(code);if(!c)return gcAsk('Nie ma takiej karty.');if(c.blocked)return gcAsk('Karta jest zablokowana.');if(!(c.balance>0))return gcAsk('Na karcie nie ma środków.');gcPart={code:c.code,o};cur_=null;$('wm').style.display='none';if(c.balance>=r2(total()))done(r2(total()),'Karta podarunkowa');else pay();draw()}
 function newCode(){let c;do{c='77'+String(crypto.getRandomValues(new Uint32Array(1))[0]%1e8).padStart(8,'0')}while(card_(c)||o.some(l=>l.gc===c));return c}
 function cards(msg){cur_='find';win('Karty podarunkowe',`<p>Nowa karta: wpisz kwotę. Doładowanie lub saldo: zeskanuj albo wpisz numer karty.</p><input id="wi" inputmode="numeric" placeholder="Numer karty"><input id="wa" inputmode="decimal" placeholder="Kwota w zł (1–2000)"><div class="er">${msg||''}</div>`,
  [['Sprzedaj / doładuj',()=>{if(inReturns())return cards('Najpierw zakończ zwroty.');const v=+$('wa').value.replace(',','.'),typed=$('wi').value.trim();if(!(v>=1&&v<=2000))return cards('Kwota od 1 do 2000 zł.');if(typed&&!card_(typed))return cards('Nie ma takiej karty. Zostaw numer pusty, aby utworzyć nową.');
-   const c=typed||newCode();o.push({q:1,b:'Karta',n:'Karta podarunkowa '+c,p:r2(v),c:r2(v),z:'M',mods:[],meal:false,type:'g',gc:c});sel=o.length-1;cur_=null;close()},'g'],
-  ['Saldo',()=>balance($('wi').value.trim())],['Lista kart',()=>win('Lista kart',gl().map(c=>`<div class="ln"><span>${E(c.code)}</span><span>${zl(c.balance)}</span></div>`).join('')||'Brak kart.',[['Wróć',()=>cards()]])]])}
-function balance(code){const c=card_(code);if(!c)return cards('Nie ma takiej karty.');cur_=null;win('Karta podarunkowa',`<h2 class="total">Saldo: ${zl(c.balance)}</h2><div class="bc"><svg data-c="${E(c.code)}"></svg></div>`,[['Drukuj kartę',()=>{print({giftOnly:true,cards:[{code:c.code,balance:c.balance}]});close()},'g'],['Wróć',()=>cards()]])}
+   if(typed&&card_(typed).blocked)return cards('Karta jest zablokowana.');const c=typed||newCode();o.push({q:1,b:'Karta',n:'Karta podarunkowa '+c,p:r2(v),c:r2(v),z:'M',mods:[],meal:false,type:'g',gc:c});sel=o.length-1;cur_=null;close()},'g'],
+  ['Zarządzaj kartą',()=>manage($('wi').value.trim())],['Połącz karty',()=>mergeWin([])],['Lista kart',()=>win('Lista kart',gl().map(c=>`<div class="ln"><span>${E(c.code)}</span><span>${zl(c.balance)}</span></div>`).join('')||'Brak kart.',[['Wróć',()=>cards()]])]])}
+function balance(code){manage(code)}
+
+/* zarządzanie kartą: doładowanie, blokada, usuwanie, łączenie, rozdzielanie (jak w index) */
+const cts=v=>Math.round(v*100),gcDrop=c=>{for(const a of ret?[o,ret.o]:[o])for(let i=a.length;i--;)if(a[i].gc===c)a.splice(i,1);sel=o.length-1;if(gcPart&&gcPart.code===c)gcPart=null;draw()};
+const row=(c)=>`<div class="ln"><span>${E(c.code)}</span><span>${zl(c.balance)}</span></div>`;
+function manage(code,msg){const c=card_(code);if(!c)return cards('Nie ma takiej karty.');cur_=null;const b=[];
+  if(!c.blocked)b.push(['Doładuj',()=>topUp(code),'g'],['Połącz z inną',()=>mergeWin([code]),'y'],['Rozdziel',()=>splitWin(code),'y']);
+  b.push([c.blocked?'Odblokuj':'Zablokuj',()=>{const a=gl(),k=a.find(x=>x.code===code);k.blocked=!k.blocked;gs(a);if(k.blocked)gcDrop(code);manage(code)},'y'],
+   ['Usuń kartę',()=>win('Usunąć kartę?',`<p>Karta ${E(code)} zostanie usunięta na stałe. Saldo ${zl(c.balance)} przepadnie.</p>`,[['Tak, usuń',()=>{gs(gl().filter(x=>x.code!==code));gcDrop(code);cards('Karta usunięta.')},'y'],['Nie',()=>manage(code),'g']]),'y'],
+   ['Drukuj kartę',()=>{print({giftOnly:true,cards:[{code,balance:c.balance}]});close()},''],['Wróć',()=>cards(),'']);
+  win('Karta podarunkowa',`<h2 class="total">Saldo: ${zl(c.balance)}</h2>${c.blocked?'<p><b>KARTA ZABLOKOWANA</b></p>':''}<div class="bc"><svg data-c="${E(code)}"></svg></div><div class="er">${msg||''}</div>`,b)}
+function topUp(code,msg){cur_=null;win('Doładowanie karty',`<p>Karta ${E(code)}</p><input id="wa" inputmode="decimal" placeholder="Kwota w zł (1–2000)"><div class="er">${msg||''}</div>`,
+  [['Doładuj',()=>{if(inReturns())return topUp(code,'Najpierw zakończ zwroty.');const v=+$('wa').value.replace(',','.');if(!(v>=1&&v<=2000))return topUp(code,'Kwota od 1 do 2000 zł.');
+    o.push({q:1,b:'Karta',n:'Doładowanie karty '+code,p:r2(v),c:r2(v),z:'M',mods:[],meal:false,type:'g',gc:code});sel=o.length-1;close()},'g'],['Wróć',()=>manage(code),'']])}
+function mergeWin(list,msg){cur_='merge';const ks=list.map(card_),sum=ks.reduce((a,k)=>a+cts(k.balance),0)/100;
+  const add=()=>{const v=$('wi').value.trim(),k=card_(v);mergeWin(k&&!k.blocked&&!list.includes(v)?[...list,v]:list,!k?'Nie ma takiej karty.':k.blocked?'Karta jest zablokowana.':list.includes(v)?'Ta karta jest już na liście.':'')};
+  const b=[['Dodaj kartę',add,'y']];
+  if(list.length>1)b.push(['Połącz',()=>{const a=gl(),main=a.find(x=>x.code===list[0]),gone=list.slice(1);main.balance=sum;main.tel=main.tel||(ks.find(k=>k.tel)||{}).tel||'';
+    gs(a.filter(x=>!gone.includes(x.code)));gone.forEach(gcDrop);print({giftOnly:true,cards:[{code:main.code,balance:sum}]});manage(main.code,'Karty połączone.')},'g']);
+  b.push(['Wróć',()=>cards(),'']);
+  win('Połącz karty',`<p>Środki trafią na pierwszą kartę, pozostałe zostaną usunięte.</p>${ks.map(row).join('')}<h2 class="total">Razem: ${zl(sum)}</h2><input id="wi" inputmode="numeric" placeholder="Numer karty"><div class="er">${msg||''}</div>`,b)}
+function splitWin(code,msg){const c=card_(code);cur_=null;
+  win('Rozdziel kartę',`<p>Karta ${E(code)}, saldo ${zl(c.balance)}</p><input id="wn" inputmode="numeric" value="2" placeholder="Na ile kart (2–20)"><div class="er">${msg||''}</div>`,
+  [['Rozdziel i drukuj',()=>{const n=+$('wn').value,a=gl(),m=a.find(x=>x.code===code),all=cts(m.balance);
+    if(!(Number.isInteger(n)&&n>=2&&n<=20))return splitWin(code,'Wpisz liczbę od 2 do 20.');if(all<n)return splitWin(code,'Za mało środków na tyle kart.');
+    const list=[m];while(list.length<n){let k;do k=newCode();while(a.some(x=>x.code===k));const x={code:k,tel:m.tel||'',balance:0};a.push(x);list.push(x)}
+    list.forEach((x,i)=>x.balance=(Math.floor(all/n)+(i<all%n?1:0))/100);gs(a);gcDrop(code);print({giftOnly:true,cards:list.map(x=>({code:x.code,balance:x.balance}))});
+    win('Karta rozdzielona',list.map(row).join(''),[['OK',()=>cards(),'g']])},'g'],['Wróć',()=>manage(code),'']])}
 
 /* kody z telefonu i czytnika */
 function scanned(v){v=String(v).trim();const open=$('wm').style.display==='flex',i=$('wi');
  if(/^P\d+$/i.test(v)){if(!find(clean(v)))return 'Nie ma takiego paragonu.';cur_='ret';ret(v);return 'Paragon '+clean(v)}
- if(open&&i){i.value=v;if(cur_==='ret')ret(v);if(cur_==='paycard')use(v);return 'Wpisano: '+v}
+ if(open&&i){i.value=v;if(cur_==='ret')ret(v);if(cur_==='paycard')use(v);if(cur_==='merge')[...$('wm').querySelectorAll('button')].find(b=>b.textContent==='Dodaj kartę').click();return 'Wpisano: '+v}
  const paying=$('cs')&&$('over').style.display!=='none';
  if(card_(v)&&(cur_==='paycard'&&open||paying&&!open&&!o.some(l=>l.gc))){use(v);return 'Karta przyjęta.'}
  if(card_(v)){balance(v);return 'Saldo: '+zl(card_(v).balance)}
