@@ -1,0 +1,59 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drukarka paragonów</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@500;600&display=swap">
+<style>
+body{margin:0;padding:16px;background:#e5e7eb;font:15px sans-serif;text-align:center}
+input{display:block;margin:6px auto;padding:8px;width:280px}button{padding:10px 16px}
+#paper{box-sizing:border-box;width:46mm;margin:16px auto;padding:0 2.5mm;background:#fff;color:#000;text-align:left;font:500 13px/1.2 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}
+#paper:empty{display:none}.c{text-align:center}.r{text-align:right}#bc,.gcbc{display:block;width:100%;height:auto}.rx{padding:2mm 0 4mm}.gcard{margin-top:6mm;border-top:1px dashed #000;padding-top:2mm}
+.l{display:flex;justify-content:space-between;gap:4px}.l span:first-child{min-width:0}.l span:last-child{white-space:nowrap}
+.title{font-size:19px;line-height:1.2;font-weight:600;margin:2px 0}.big{font-size:20px;font-weight:600;margin:3px 0}
+.sec{padding-bottom:8mm}.head{border-top:2px solid #000;border-bottom:2px solid #000;padding:1mm 0}
+.prod{border-bottom:1px dashed #000;padding:1.5mm 0;break-inside:avoid}
+@page{margin:0}
+@media print{body{background:#fff;padding:0}#ui{display:none}#paper{margin:0}}
+</style>
+<div id="ui"><h3 id="st">Łączenie z kasą…</h3>
+<input id="name" placeholder="Nazwa sklepu"><input id="addr" placeholder="Adres"><input id="nip" placeholder="NIP">
+<button id="again">Drukuj ostatni ponownie</button></div>
+<div id="paper"></div>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),
+n=v=>Number(v).toFixed(2).replace('.',','),line=(a,b,c='')=>`<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
+['name','addr','nip'].forEach(k=>{$(k).value=localStorage.getItem('druk_'+k)||'';$(k).oninput=()=>localStorage.setItem('druk_'+k,$(k).value)});
+const method=r=>{const p=String(r.pay||'').replace(/karta podarunkowa/gi,'');return /kart/i.test(p)?'KARTĄ':/got[óo]wk|reszt/i.test(p)?'GOTÓWKĄ':''};
+function drawRx(r){const code=(t,v)=>`<div class="c rx"><div class="title">${t}</div><svg class="gcbc" data-code="${esc(v)}"></svg><div class="big">${esc(v)}</div></div>`;
+$('paper').innerHTML=`${code('NUMER RECEPTY',r.no)}${code('KOD DOSTĘPU',r.pin)}`;bars()}
+const bars=()=>window.JsBarcode&&document.querySelectorAll('.gcbc').forEach(e=>JsBarcode(e,e.dataset.code,{format:'CODE128',displayValue:false,height:50,width:2,margin:8}));
+function drawList(r){$('paper').innerHTML=r.list.map(s=>`<div class="sec"><div class="c title head">${esc(s.cat).toUpperCase()}</div>${s.items.map(i=>line(esc(i.name),esc(i.num),'prod')).join('')}</div>`).join('')}
+function drawCards(r){$('paper').innerHTML=r.cards.map(c=>`<div class="c gcard rx"><div class="title">KARTA PODARUNKOWA</div><div class="big">SALDO: ${n(c.balance)} PLN</div><svg class="gcbc" data-code="${esc(c.code)}"></svg><div>${esc(c.code)}</div></div>`).join('');bars()}
+function draw(r){if(r.giftOnly)return drawCards(r);if(r.list)return drawList(r);if(r.rx)return drawRx(r);const ret=r.ret,[day,time='']=String(r.date).split(', ');$('paper').innerHTML=`<div class="c">${esc($('name').value||'SKLEP')}<br>${esc($('addr').value)}${$('nip').value?'<br>NIP: '+esc($('nip').value):''}</div>
+${line('Data: '+esc(day),'Godz. '+esc(time.slice(0,5)))}<div class="r">nr dok. ${esc(r.no)}</div><div class="c title">${ret?'PARAGON ZWROTU':'PARAGON NIEFISKALNY'}</div>${ret?'<div class="c">NIEFISKALNY</div>':''}${r.copy?'<div class="c">KOPIA</div>':''}
+${r.items.map(i=>`<div>${esc(i.name).toUpperCase()}</div><div class="r">${String(i.qty).replace('.',',')} ${i.kg?'KG':'SZT'} * ${n(i.price)} = ${n(i.sum)}</div>`).join('')}
+${r.disc>0?line('RABAT','-'+n(r.disc)):''}${line(ret?'ZWROT PLN':'SUMA PLN',n(r.total),'big')}
+${ret?`<div class="c">ZWROT ${ret}</div>${r.gc?line('W TYM NA KARTĘ PODAR.',n(r.gc)):''}`:`<div class="c">ROZLICZENIE PŁATNOŚCI</div>${method(r)?`<div>ZAPŁACONO ${method(r)}</div>`:''}${r.gc?line('KARTA PODARUNKOWA',n(r.gc)):''}<div style="white-space:pre-line">${esc(r.pay||'')}</div>`}
+<div class="r">${esc(day)} ${esc(time.slice(0,5))}</div><div class="c">${r.order?'<div class="big">NUMER ZAMÓWIENIA: '+esc(r.order)+'</div>':''}NUMER PARAGONU: ${esc(r.no)}${r.code?'<br>KOD ZWROTU: '+esc(r.code):''}<svg id="bc"></svg>${ret?'<div style="margin-top:14mm;border-top:1px solid #000">PODPIS KLIENTA</div>':'<br>Dziękujemy za zakupy!'}</div>${(r.cards||[]).map(c=>`<div class="c gcard"><div class="title">KARTA PODARUNKOWA</div><div class="big">SALDO: ${n(c.balance)} PLN</div><svg class="gcbc" data-code="${esc(c.code)}"></svg><div>${esc(c.code)}</div></div>`).join('')}`;
+window.JsBarcode&&JsBarcode('#bc','P'+(r.code||r.no),{format:'CODE128',displayValue:false,height:50,width:2,margin:8});
+bars()}
+const fontsReady=()=>Promise.race([Promise.all(['500','600'].map(w=>document.fonts.load(w+' 13px "Sofia Sans Extra Condensed"','Ąż'))).catch(()=>{}),new Promise(r=>setTimeout(r,2000))]);
+let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]');
+function next(){if(busy||!queue.length)return;busy=true;const r=queue.shift();draw(r);setTimeout(async()=>{await fontsReady();window.print();busy=false;setTimeout(next,500)},100)}
+$('again').onclick=()=>$('paper').innerHTML&&window.print();
+const T='paragony/'+(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1');
+let seen=0;
+const status=t=>$('st').textContent=t;
+function connect(){
+ if(!window.mqtt){status('Nie wczytała się biblioteka połączenia. Sprawdź internet i blokowanie reklam.');return setTimeout(()=>location.reload(),10000)}
+ status('Łączenie z serwerem…');
+ const mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt'),send=m=>mq.connected&&mq.publish(T+'/k',JSON.stringify(m));
+ mq.on('connect',()=>{status('Szukam kasy…');mq.subscribe(T+'/d',()=>send({t:'print-hello'}))});
+ mq.on('close',()=>status('Brak połączenia z serwerem. Ponawiam…'));
+ mq.on('message',(t,p)=>{const m=JSON.parse(p.toString());seen=Date.now();status('Połączono. Czekam na paragony.');
+  if(m.t!=='print')return;send({t:'print-ok',id:m.r.id});if(done.includes(m.r.id))return;
+  done=[...done,m.r.id].slice(-50);localStorage.setItem('druk_done',JSON.stringify(done));queue.push(m.r);next()});
+ setInterval(()=>{send({t:'print-ping'});if(mq.connected&&Date.now()-seen>12000)status('Szukam kasy…')},3000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake()}});
+const awake=()=>navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{});
+awake();connect();
+</script></html>
