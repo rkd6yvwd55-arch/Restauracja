@@ -401,9 +401,15 @@ const draw4=draw;draw=()=>{const l0=cur();if(burger(l0)&&!gm)gm='nie';draw4();
  $('info').style.display=B||N?'none':'';$('gbar').style.display=$('gings').style.display='none';
  box('sosb');if(view||paying)return;
  const put=(c,r,t,fn,col='#2f6f9f',on=false,ico='p')=>{tile(h,[t,fn,col,ico,on]);h.lastChild.style.cssText=`position:absolute;left:${5+c*71}px;top:${3+r*58}px;width:64px;height:55px`;h.lastChild.style.setProperty('background',col,'important')};
- const sauce=()=>{const x=cur();if(x&&!x.gc&&!x.don&&x.b!=='Extra sos'){const k=x.mods.findIndex(m=>m.t==='+ extra sos');k<0?x.mods.push({t:'+ extra sos',p:2}):x.mods.splice(k,1)}else if(x&&x.b==='Extra sos')x.q++;else{o.push({q:1,b:'Extra sos',n:'Extra sos',p:2,c:2,z:'M',mods:[],meal:false,type:'x'});sel=o.length-1}};
-  const sosBtn=()=>{const s=box('sosb');put(7,0,'Extra sos',sauce,'#8a2030',!!l&&l.mods.some(m=>m.t==='+ extra sos'));s.append(h.lastChild)};
-  if(!B&&!N){$('info').style.right='auto';$('info').style.width='492px';sosBtn();return}
+ const addSauce=f=>{const x=cur(),n='Extra sos '+f;
+   if(x&&!x.gc&&!x.don&&x.type!=='x'){const t='+ extra sos '+f,k=x.mods.findIndex(m=>m.t===t);k<0?x.mods.push({t,p:2}):x.mods.splice(k,1);return}
+   const y=o.find(z=>z.b===n);if(y){y.q++;sel=o.indexOf(y)}else{o.push({q:1,b:n,n,p:2,c:2,z:'M',mods:[],meal:false,type:'x'});sel=o.length-1}};
+  const key=()=>[sel,o.length,cat].join(),sauce=()=>{window.sosOpen=window.sosOpen===key()?null:key()};
+  const sosBtn=()=>{const s=box('sosb');put(7,0,'Extra sos',sauce,'#8a2030',!!l&&l.mods.some(m=>m.t.startsWith('+ extra sos')));s.append(h.lastChild)};
+  const sosRow=()=>{if(window.sosOpen!==key()){window.sosOpen=null;return}const s=$('sosb'),x=cur(),bg=document.createElement('div');
+   bg.style.cssText='position:absolute;left:0;right:0;top:0;height:120px;z-index:20;background:repeating-linear-gradient(0deg,#ffffff14 0 1px,#0000000a 1px 3px),linear-gradient(90deg,#4a5056,#666d73 50%,#4a5056)';const main=s.firstChild;s.append(bg);if(main)main.style.zIndex=21;
+   [[0,'BBQ'],[1,'Słodko-kwaśny'],[3,'Miód'],[4,'Ranch'],[5,'Musztardowo-miodowy'],[6,'Ketchup'],[7,'Ostra musztarda']].forEach(([c,f])=>{put(c,1,f,()=>{addSauce(f);window.sosOpen=null},'#8a4b1f',!!x&&x.mods.some(m=>m.t==='+ extra sos '+f));h.lastChild.style.zIndex=21;s.append(h.lastChild)})};
+  if(!B&&!N){$('info').style.right='auto';$('info').style.width='492px';sosBtn();$('sosb').firstChild.style.height='44px';sosRow();return}
   const extra=(n,pr)=>{const k=l.mods.findIndex(m=>m.t==='+ '+n);k<0?l.mods.push({t:'+ '+n,p:pr}):l.mods.splice(k,1)},has=n=>l.mods.some(m=>m.t==='+ '+n);
  const side=(c,n)=>put(c,0,n,()=>{if(size==='XS'){l.side=n;size='M'}else extra(n,3)},'#168044',l.side===n||has(n));
  const clear=()=>{l.mods=l.mods.filter(x=>!x.i&&!x.t.includes('sos'));l.sauce=null;gm=''};
@@ -421,6 +427,7 @@ const draw4=draw;draw=()=>{const l0=cur();if(burger(l0)&&!gm)gm='nie';draw4();
   put(6,0,'Bez sosu',()=>l.sauce='brak','#8a2030',l.sauce==='brak');sosBtn();
   [[0,'BBQ'],[1,'Słodko-kwaśny'],[3,'Miód'],[4,'Ranch'],[5,'Musztardowo-miodowy'],[6,'Ketchup'],[7,'Ostra musztarda']].forEach(([c,n])=>put(c,1,n,()=>l.sauce=n,'#8a4b1f',l.sauce===n));
   put(8,1,'Sól',()=>extra('Sól',0),'#343f4a',has('Sól'));put(9,1,'Lód',()=>extra('Lód',0),'#343f4a',has('Lód'))}
+ sosRow();
 };
 draw();
 
