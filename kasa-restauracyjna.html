@@ -138,7 +138,7 @@ body{background:#0e1216;font-family:"Segoe UI",Roboto,Arial,sans-serif}
 #pn .tl span:only-child{flex:1;font-size:11px}#pn .tl svg{width:100%;height:40px}#pn .tl.on{filter:brightness(.6);transform:translateY(2px)}
 #s #r.hmt #grid .hd,#pn .tl span[style*="f4b919"]{background:#f4b919!important;color:#111;text-shadow:none}
 </style></head><body><div id="s">
-<div id="top"><span>FAST POINT · Kasa 01 · Zamówienie <span id="no">1</span></span><span id="clk"></span></div>
+<div id="top"><span>FAST POINT v3 · Kasa 01 · Zamówienie <span id="no">1</span></span><span id="clk"></span></div>
 <div id="main"><div id="left"><div id="list"></div><div id="sum"></div><button id="last">Pokaż ostatnią sprzedaż</button></div>
 <div id="r">
 <div class="row" id="mods"></div><div class="row" id="ings"></div><div class="row" id="nums"></div><div class="row" id="cats"></div>
@@ -594,16 +594,17 @@ const p0=pay;pay=()=>{p0();
 const inReturns=()=>!!ret;
 (()=>{
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alertBar='Brak miejsca w pamięci przeglądarki!'}};
-const SHOP='kasarest-28d84e055a08b91e';
+const SHOP='kasa6123-9c83639697bbaef1',PID='kasarest-28d84e055a08b91e';
 let recs=load('kasaRestRec')||[],queue=load('kasaRestPrintQ')||[],mq=null,seen=0,phone=null,cur_=null;
 const E=v=>String(v).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),r2=v=>Math.round(v*100)/100,find=no=>recs.find(r=>r.no===no),card_=c=>gl().find(x=>x.code===c);
 document.head.insertAdjacentHTML('beforeend',`<style>#tb{display:flex;gap:4px;margin-left:auto;margin-right:8px}#s #tb button{background:#fff;color:#0a1f86;border:0;border-radius:4px;padding:5px 12px;font-weight:700;font-size:14px}#top{align-items:center}
 #wm{position:absolute;inset:0;z-index:20;background:#000a;display:none;align-items:center;justify-content:center}#wm>div{background:#eef1f3;color:#111;border:3px solid #0a1f86;border-radius:10px;width:520px;max-height:660px;overflow:auto;padding:14px;font-size:15px}
+#wm.big>div{width:990px}#wm .qrw{display:flex;gap:20px;align-items:center}#qrc{background:#fff;padding:20px;width:540px;height:540px;flex:none}#s #wm #qrc img{width:540px!important;height:540px!important;max-width:none!important;max-height:none!important;transform:none!important;object-fit:fill!important}
 #wm h2{margin:0 0 8px;font-size:20px}#s #wm button{background:#1f6f9f;color:#fff;border:0;border-radius:6px;padding:10px 14px;margin:3px;font-weight:700;font-size:15px}#s #wm button.g{background:#1d6b2f}#s #wm button.r{background:#b3242a}
 #wm input{font-size:22px;padding:8px;width:100%;box-sizing:border-box;margin:4px 0}#wm .ln{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #bbb;padding:3px 0}#wm .bc{background:#fff;text-align:center;padding:6px}#wm .bc svg{max-width:100%}#wm .er{color:#b3242a;font-weight:700}</style>`);
 $('s').insertAdjacentHTML('beforeend','<div id="wm"><div></div></div>');
 const close=()=>{$('wm').style.display='none';draw()};
-function win(title,html,btns){const w=$('wm').firstChild;w.innerHTML=`<h2>${title}</h2>${html}<div></div>`;
+function win(title,html,btns){const w=$('wm').firstChild;$('wm').classList.remove('big');w.innerHTML=`<h2>${title}</h2>${html}<div></div>`;
  [...btns,['Zamknij',close,'r']].forEach(([t,f,c])=>{const b=document.createElement('button');b.textContent=t;b.className=c||'';b.onclick=f;w.lastChild.append(b)});$('wm').style.display='flex';
  window.JsBarcode&&w.querySelectorAll('svg[data-c]').forEach(e=>JsBarcode(e,e.dataset.c,{format:'CODE128',height:60,width:2,margin:8,displayValue:true}));
  const i=w.querySelector('input');if(i){i.focus();i.onkeydown=ev=>{if(ev.key==='Enter')w.lastChild.firstChild.click()}}}
@@ -615,7 +616,7 @@ $('clk').insertAdjacentHTML('beforebegin','<span id="tb"></span>');
 const online=()=>mq&&mq.connected&&Date.now()-seen<10000,send=r=>mq.publish('paragony/'+SHOP+'/d',JSON.stringify({t:'print',r}));
 function print(r){queue=[...queue,{...r,id:Date.now()+Math.random()}].slice(-20);keep('kasaRestPrintQ',queue);if(online())send(queue[queue.length-1]);else alertBar='Drukarka niepołączona. Wydrukuje się po połączeniu.'}
 try{if(window.mqtt){mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt');mq.on('connect',()=>mq.subscribe('paragony/'+SHOP+'/k'));
- mq.on('message',(t,p)=>{try{const m=JSON.parse(p.toString());seen=Date.now();if(m.t==='print-ok'){queue=queue.filter(r=>r.id!==m.id);keep('kasaRestPrintQ',queue)}else{mq.publish('paragony/'+SHOP+'/d',JSON.stringify({t:'pong'}));if(m.t==='print-hello'&&cur_==='druk'){close();alertBar='Drukarka połączona.';draw()}queue.forEach(send)}}catch(e){}})}}catch(e){console.error(e)}
+ mq.on('message',(t,p)=>{try{const m=JSON.parse(p.toString());seen=Date.now();if(m.t==='print-ok'){queue=queue.filter(r=>r.id!==m.id);keep('kasaRestPrintQ',queue)}else{if(m.t==='print-ping')mq.publish('paragony/'+SHOP+'/d',JSON.stringify({t:'print-pong'}));if(m.t==='print-hello'&&cur_==='druk'){close();alertBar='Drukarka połączona.';draw()}if(m.t==='print-hello'||m.t==='print-ping')queue.forEach(send)}}catch(e){}})}}catch(e){console.error(e)}
 
 /* paragon po każdej sprzedaży */
 const copy=r=>({...r,cards:(r.cards||[]).map(c=>({code:c.code,balance:(card_(c.code)||c).balance}))});
@@ -624,7 +625,7 @@ function view(r,ask){const out=r.ret;win((out?'Paragon zwrotu ':'Paragon ')+r.no
  [[ask?'Drukuj':'Drukuj kopię',()=>{print({...copy(r),copy:!ask});close()},'g']])}
 const nextNo=()=>{const n=(load('kasaRestRecNo')||100000)+1;keep('kasaRestRecNo',n);return String(n)};
 const done0=done;done=(g,how)=>{const t=r2(total()),order=no,lines=o.slice();done0(g,how);
- const r={no:nextNo(),order,date:new Date().toLocaleString('pl-PL'),total:t,disc:0,how,pay:`${how} ${zl(g)}\nReszta ${zl(g-t)}`,gc:how==='Karta podarunkowa'?t:0,
+ const r={no:nextNo(),order,date:new Date().toLocaleString('pl-PL'),total:t,disc:0,how,pay:`${how} ${zl(g)}\nReszta ${zl(g-t)}\nNUMER ZAMÓWIENIA: ${order}`,gc:how==='Karta podarunkowa'?t:0,
   items:lines.map(l=>({name:l.n||l.b,qty:l.q,price:r2(price(l)/l.q),sum:r2(price(l)),returned:0,noRet:!!(l.gc||l.don)})),cards:lines.filter(l=>l.gc).map(l=>({code:l.gc,balance:(card_(l.gc)||{}).balance||0}))};
  recs=[...recs,r].slice(-500);keep('kasaRestRec',recs);view(r,true)};
 
@@ -640,7 +641,7 @@ function ret(v,qty,msg){const r=find(clean(v));if(!r||r.ret)return askNo(r?'To j
   const items=r.items.map((i,k)=>({name:i.name,qty:qty[k],price:i.price,sum:r2(i.price*qty[k])})).filter(i=>i.qty);let cards=[];
   if(code){const a=gl();let c=a.find(x=>x.code===code);if(c)c.balance=r2(c.balance+sum);else a.push(c={code,tel:'',balance:sum});gs(a);cards=[{code,balance:c.balance}]}
   r.items.forEach((i,k)=>i.returned+=qty[k]);
-  const z={no:nextNo(),order:r.order,date:new Date().toLocaleString('pl-PL'),items,total:sum,disc:0,ret:code?'NA KARTĘ PODAR.':'GOTÓWKĄ',gc:code?sum:0,pay:'',cards};
+  const z={no:nextNo(),order:r.order,date:new Date().toLocaleString('pl-PL'),items,total:sum,disc:0,ret:(code?'NA KARTĘ PODAR.':'GOTÓWKĄ')+'<br>NUMER ZAMÓWIENIA: '+r.order,gc:code?sum:0,pay:'',cards};
   recs=[...recs,z].slice(-500);keep('kasaRestRec',recs);cur_=null;view(z,true)}
  function toCard(){cur_='card';win('Zwrot na kartę',`<p>Zeskanuj kartę lub zostaw puste, aby utworzyć nową.</p><input id="wi" inputmode="numeric"><div class="er" id="we"></div>`,[['Zwróć '+zl(sum),()=>{const c=$('wi').value.trim();if(c&&!card_(c))return $('we').textContent='Nie ma takiej karty.';pay(c||newCode())},'g'],['Wróć',()=>ret(r.no,qty)]])}}
 
@@ -662,13 +663,14 @@ function scanned(v){v=String(v).trim();const open=$('wm').style.display==='flex'
 let buf='',last=0;addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const n=Date.now();if(n-last>100)buf='';last=n;if(e.key==='Enter'){if(buf.length>3)scanned(buf);buf=''}else if(e.key.length===1)buf+=e.key});
 
 /* telefon (telefon.html) i QR */
-let peer=null;function connect(){if(!window.Peer)return;peer=new Peer(SHOP);
+let peer=null;function connect(){if(!window.Peer)return;peer=new Peer(PID);
  peer.on('connection',c=>{c.on('open',()=>{phone=c;if(cur_==='qr')close()});c.on('data',m=>{if(m.t==='code'){c.send({t:'ok',text:scanned(m.v)});draw()}})});
  peer.on('disconnected',()=>setTimeout(()=>!peer.destroyed&&peer.reconnect(),2000));peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();setTimeout(connect,8000)}})}
 try{connect()}catch(e){console.error(e)}
-function qr(page,title,text){cur_=page==='telefon.html'?'qr':'druk';const url=new URL(page+(page==='drukarka.html'?'':'?k='+SHOP),location.href).href;
- win(title,`<p>${text}</p><div id="qrc" style="background:#fff;padding:10px;width:420px;margin:auto"></div><p style="word-break:break-all;font-size:12px">${E(url)}</p>${location.protocol==='file:'?'<p class="er">Otwórz kasę z adresu https, inaczej telefon się nie połączy.</p>':''}`,[]);
- window.QRCode&&new QRCode($('qrc'),{text:url,width:420,height:420})}
+function qr(page,title,text){cur_=page==='telefon.html'?'qr':'druk';const url=new URL(page+'?k='+(page==='drukarka.html'?SHOP:PID),location.href).href;
+ win(title,`<div class="qrw"><div id="qrc"></div><div><p>${text}</p><p style="word-break:break-all;font-size:14px">${E(url)}</p>${location.protocol==='file:'?'<p class="er">Otwórz kasę z adresu https, inaczej telefon się nie połączy.</p>':''}</div></div>`,[]);
+ $('wm').classList.add('big');
+ window.QRCode&&new QRCode($('qrc'),{text:url,width:540,height:540,correctLevel:QRCode.CorrectLevel.L})}
 function history(){cur_=null;win('Paragony',recs.slice(-40).reverse().map(r=>`<div class="ln"><span>${r.ret?'Zwrot':'Paragon'} ${r.no}, zam. ${r.order}<br><small>${E(r.date)}</small></span><span>${zl(r.total)} <button data-n="${r.no}">Pokaż</button></span></div>`).join('')||'Brak paragonów.',[]);
  $('wm').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>view(find(b.dataset.n)))}
 })();
