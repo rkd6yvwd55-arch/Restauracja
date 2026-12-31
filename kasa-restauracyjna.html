@@ -399,22 +399,26 @@ const draw4=draw;draw=()=>{const l0=cur();if(burger(l0)&&!gm)gm='nie';draw4();
  const h=box('top2'),l=cur(),paying=$('over').style.display==='flex';
  const B=!view&&!paying&&burger(l),N=!view&&!paying&&l&&l.type==='h'&&nug(l);
  $('info').style.display=B||N?'none':'';$('gbar').style.display=$('gings').style.display='none';
- if(!B&&!N)return;
+ box('sosb');if(view||paying)return;
  const put=(c,r,t,fn,col='#2f6f9f',on=false,ico='p')=>{tile(h,[t,fn,col,ico,on]);h.lastChild.style.cssText=`position:absolute;left:${5+c*71}px;top:${3+r*58}px;width:64px;height:55px`;h.lastChild.style.setProperty('background',col,'important')};
- const extra=(n,pr)=>{const k=l.mods.findIndex(m=>m.t==='+ '+n);k<0?l.mods.push({t:'+ '+n,p:pr}):l.mods.splice(k,1)},has=n=>l.mods.some(m=>m.t==='+ '+n);
+ const sauce=()=>{const x=cur();if(x&&!x.gc&&!x.don&&x.b!=='Extra sos'){const k=x.mods.findIndex(m=>m.t==='+ extra sos');k<0?x.mods.push({t:'+ extra sos',p:2}):x.mods.splice(k,1)}else if(x&&x.b==='Extra sos')x.q++;else{o.push({q:1,b:'Extra sos',n:'Extra sos',p:2,c:2,z:'M',mods:[],meal:false,type:'x'});sel=o.length-1}};
+  const sosBtn=()=>{const s=box('sosb');put(7,0,'Extra sos',sauce,'#8a2030',!!l&&l.mods.some(m=>m.t==='+ extra sos'));s.append(h.lastChild)};
+  if(!B&&!N){$('info').style.right='auto';$('info').style.width='492px';sosBtn();return}
+  const extra=(n,pr)=>{const k=l.mods.findIndex(m=>m.t==='+ '+n);k<0?l.mods.push({t:'+ '+n,p:pr}):l.mods.splice(k,1)},has=n=>l.mods.some(m=>m.t==='+ '+n);
  const side=(c,n)=>put(c,0,n,()=>{if(size==='XS'){l.side=n;size='M'}else extra(n,3)},'#168044',l.side===n||has(n));
  const clear=()=>{l.mods=l.mods.filter(x=>!x.i&&!x.t.includes('sos'));l.sauce=null;gm=''};
  put(8,0,'Wyczyść grill',clear,'#168044',false,'');
  if(B){[['Nie','nie'],['Mało','mało'],['Tylko','tylko'],['Extra','extra']].forEach(([t,m],i)=>put(i,0,t,()=>gm=m,gm===m?'#c8201c':'#2f6f9f',false,''));
   put(4,0,'Zwykły',()=>{const k=l.mods.findIndex(m=>m.i==='zwykły');k<0?l.mods.push({i:'zwykły',t:'zwykły',p:0}):l.mods.splice(k,1)},'#2f6f9f',false,'');
   put(9,0,'Grill',grill,'#0d6b32',false,'');
-  if(l.type==='h'){side(5,'Jabłko');side(6,'Jogurt');side(7,'Marchewki')}
+  if(l.type==='h'){side(5,'Jabłko');side(6,'Jogurt');side(6,'Marchewki');[...h.children].slice(-2).forEach((b,i)=>{b.style.height='27px';b.style.top=3+i*28+'px'})}
+   sosBtn();
   const used=l.mods.map(x=>x.i),list=(gm==='zastąp'?Object.keys(SWAP):gm==='extra'?[...BASE,'bekon']:BASE).filter(i=>!used.includes(SWAP[i]||i));
   list.forEach((n,i)=>put(i,1,n,()=>pick(n),'#343f4a'));
   put(9,1,'Zastąp',()=>gm='zastąp',gm==='zastąp'?'#c8201c':'#2f6f9f',false,'');
   if(l.type==='h'&&gm!=='extra'&&gm!=='zastąp')put(8,1,'Extra frytki',()=>extra('Extra frytki',5),'#a86b00',has('Extra frytki'));
  }else{side(0,'Jabłko');side(1,'Jogurt');side(3,'Marchewki');put(2,0,'Extra frytki',()=>extra('Extra frytki',5),'#a86b00',has('Extra frytki'));
-  put(6,0,'Bez sosu',()=>l.sauce='brak','#8a2030',l.sauce==='brak');put(7,0,'Extra sos',()=>extra('extra sos',2),'#8a2030',has('extra sos'));
+  put(6,0,'Bez sosu',()=>l.sauce='brak','#8a2030',l.sauce==='brak');sosBtn();
   [[0,'BBQ'],[1,'Słodko-kwaśny'],[3,'Miód'],[4,'Ranch'],[5,'Musztardowo-miodowy'],[6,'Ketchup'],[7,'Ostra musztarda']].forEach(([c,n])=>put(c,1,n,()=>l.sauce=n,'#8a4b1f',l.sauce===n));
   put(8,1,'Sól',()=>extra('Sól',0),'#343f4a',has('Sól'));put(9,1,'Lód',()=>extra('Lód',0),'#343f4a',has('Lód'))}
 };
@@ -592,7 +596,7 @@ const p0=pay;pay=()=>{p0();
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 /* paragony, telefon, zwroty z paragonu, karty podarunkowe */
-const inReturns=()=>!!ret;
+const inReturns=()=>!!ret,oldOrder=()=>ret?ret.o:null;
 (()=>{
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alertBar='Brak miejsca w pamięci przeglądarki!'}};
 const SHOP='kasa6123-9c83639697bbaef1',PID='kasarest-28d84e055a08b91e';
@@ -645,9 +649,9 @@ try{if(window.mqtt){mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt');mq.on('
  mq.on('message',(t,p)=>{try{const m=JSON.parse(p.toString());seen=Date.now();if(m.t==='print-ok'){queue=queue.filter(r=>r.id!==m.id);keep('kasaRestPrintQ',queue)}else{if(m.t==='print-ping')mq.publish('paragony/'+SHOP+'/d',JSON.stringify({t:'print-pong'}));if(m.t==='print-hello'&&cur_==='druk'){close();alertBar='Drukarka połączona.';draw()}if(m.t==='print-hello'||m.t==='print-ping')queue.forEach(send)}}catch(e){}})}}catch(e){console.error(e)}
 
 /* paragon po każdej sprzedaży */
-const copy=r=>({...r,cards:(r.cards||[]).map(c=>({code:c.code,balance:(card_(c.code)||c).balance}))});
+const copy=r=>({...r,cards:(r.cards||[]).filter(c=>card_(c.code)).map(c=>({code:c.code,balance:card_(c.code).balance}))});
 function showRec(r,ask){const out=r.ret;win((out?'Paragon zwrotu ':'Paragon ')+r.no,
- `<div>Zamówienie nr <b>${r.order}</b>, ${E(r.date)}</div>${r.items.map(i=>`<div class="ln"><span>${i.qty} × ${E(i.name)}</span><span>${zl(i.sum)}</span></div>`).join('')}<div class="ln total"><b>${out?'Zwrot':'Suma'}</b><b>${zl(r.total)}</b></div><div style="white-space:pre-line">${E((r.pay||'').replace(/\n?NUMER ZAMÓWIENIA.*/,''))}</div><div class="bc"><svg data-c="P${r.no}"></svg></div>${(r.cards||[]).map(c=>`<div class="bc">Karta podarunkowa<br><svg data-c="${E(c.code)}"></svg></div>`).join('')}${ask?'<p><b>Czy drukować paragon?</b></p>':''}`,
+ `<div>Zamówienie nr <b>${r.order}</b>, ${E(r.date)}</div>${r.items.map(i=>`<div class="ln"><span>${i.qty} × ${E(i.name)}</span><span>${zl(i.sum)}</span></div>`).join('')}<div class="ln total"><b>${out?'Zwrot':'Suma'}</b><b>${zl(r.total)}</b></div><div style="white-space:pre-line">${E((r.pay||'').replace(/\n?NUMER ZAMÓWIENIA.*/,''))}</div><div class="bc"><svg data-c="P${r.no}"></svg></div>${copy(r).cards.map(c=>`<div class="bc">Karta podarunkowa<br><svg data-c="${E(c.code)}"></svg></div>`).join('')}${ask?'<p><b>Czy drukować paragon?</b></p>':''}`,
  [[ask?'Drukuj':'Drukuj kopię',()=>{print({...copy(r),copy:!ask});close()},'g']])}
 const nextNo=()=>{const n=(load('kasaRestRecNo')||100000)+1;keep('kasaRestRecNo',n);return String(n)};
 const done0=done;done=(g,how)=>{const t=r2(total()),order=no,lines=o.slice();
@@ -689,12 +693,12 @@ function cards(msg){cur_='find';win('Karty podarunkowe',`<p>Nowa karta: wpisz kw
 function balance(code){manage(code)}
 
 /* zarządzanie kartą: doładowanie, blokada, usuwanie, łączenie, rozdzielanie (jak w index) */
-const cts=v=>Math.round(v*100),gcDrop=c=>{for(const a of ret?[o,ret.o]:[o])for(let i=a.length;i--;)if(a[i].gc===c)a.splice(i,1);sel=o.length-1;if(gcPart&&gcPart.code===c)gcPart=null;draw()};
+const cts=v=>Math.round(v*100),gcDrop=c=>{for(const a of oldOrder()?[o,oldOrder()]:[o])for(let i=a.length;i--;)if(a[i].gc===c)a.splice(i,1);sel=o.length-1;if(gcPart&&gcPart.code===c)gcPart=null;draw()};
 const row=(c)=>`<div class="ln"><span>${E(c.code)}</span><span>${zl(c.balance)}</span></div>`;
 function manage(code,msg){const c=card_(code);if(!c)return cards('Nie ma takiej karty.');cur_=null;const b=[];
   if(!c.blocked)b.push(['Doładuj',()=>topUp(code),'g'],['Połącz z inną',()=>mergeWin([code]),'y'],['Rozdziel',()=>splitWin(code),'y']);
   b.push([c.blocked?'Odblokuj':'Zablokuj',()=>{const a=gl(),k=a.find(x=>x.code===code);k.blocked=!k.blocked;gs(a);if(k.blocked)gcDrop(code);manage(code)},'y'],
-   ['Usuń kartę',()=>win('Usunąć kartę?',`<p>Karta ${E(code)} zostanie usunięta na stałe. Saldo ${zl(c.balance)} przepadnie.</p>`,[['Tak, usuń',()=>{gs(gl().filter(x=>x.code!==code));gcDrop(code);cards('Karta usunięta.')},'y'],['Nie',()=>manage(code),'g']]),'y'],
+   ['Usuń kartę',()=>win('Usunąć kartę?',`<p>Karta ${E(code)} zostanie usunięta na stałe. Saldo ${zl(c.balance)} przepadnie.</p>`,[['Tak, usuń',()=>{gs(gl().filter(x=>x.code!==code));gcDrop(code);alertBar='Karta usunięta.';close()},'y'],['Nie',()=>manage(code),'g']]),'y'],
    ['Drukuj kartę',()=>{print({giftOnly:true,cards:[{code,balance:c.balance}]});close()},''],['Wróć',()=>cards(),'']);
   win('Karta podarunkowa',`<h2 class="total">Saldo: ${zl(c.balance)}</h2>${c.blocked?'<p><b>KARTA ZABLOKOWANA</b></p>':''}<div class="bc"><svg data-c="${E(code)}"></svg></div><div class="er">${msg||''}</div>`,b)}
 function topUp(code,msg){cur_=null;win('Doładowanie karty',`<p>Karta ${E(code)}</p><input id="wa" inputmode="decimal" placeholder="Kwota w zł (1–2000)"><div class="er">${msg||''}</div>`,
@@ -765,13 +769,34 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #lk button:active{filter:brightness(1.2);transform:translateY(2px)}
 #lk button.c{background:#c8201c}#lk button.b{background:#4a5866}#lk button.ok{background:#168044;grid-column:1/-1;font-size:20px}
 #lk-out{background:#c8201c;color:#fff;border:0;border-radius:3px;font-weight:700;padding:2px 12px;cursor:pointer}
+/* ekran blokady w stylu kasy */
+#lk{background:#1b2229;padding:0}
+#lk .box{width:100%;max-width:1280px;height:100%;display:flex;flex-direction:column;background:none;box-shadow:none}
+#lk header{background:linear-gradient(90deg,#0b1f8a,#1c8fd6);padding:12px 14px}
+#lk .in{flex:1;gap:0;padding:0;min-height:0}
+#lk .who{flex:1 1 280px;max-width:none;display:flex;flex-direction:column;justify-content:center;padding:24px;background:#d9dcdd}
+#lk .keys{flex:2 1 360px;grid-template-columns:repeat(3,auto);place-content:center;justify-items:center;gap:14px;padding:16px;background:repeating-linear-gradient(0deg,#ffffff14 0 1px,#0000000a 1px 3px),linear-gradient(90deg,#4a5056,#666d73 50%,#4a5056)}
+#lk-pass{background:#fff;border:2px solid;border-color:#777 #fff #fff #777}
+#lk button{width:clamp(64px,13vh,104px);height:clamp(64px,13vh,104px);min-height:0;border-radius:50%;border:1px solid #0006;font-size:34px;color:#111;background:radial-gradient(circle at 35% 28%,#fff,#e4e7e9 55%,#aeb5ba);box-shadow:0 4px 7px #0009}
+#lk button.c{color:#fff;background:linear-gradient(#b9767f,#83404c)}
+#lk button.b{color:#fff;background:radial-gradient(circle at 35% 28%,#777,#333 60%,#1d1d1d)}
+#lk button.ok{width:100%;height:clamp(52px,9vh,70px);border-radius:8px;color:#fff;font-size:21px;background:linear-gradient(#3fae68,#106030)}
+#ust{position:fixed;inset:0;z-index:9000;background:#000a;display:flex;overflow:auto;padding:12px;font-family:Arial,sans-serif}
+#ust[hidden]{display:none}
+#ust .box{margin:auto;width:min(440px,100%);background:#d9dcdd;color:#14202b;padding:16px}
+#ust h2,#ust h3{margin:6px 0}
+#ust label{display:block;margin:6px 0;font-size:13px}
+#ust input{display:block;width:100%;box-sizing:border-box;font-size:20px;padding:6px}
+#ust button{margin:4px 6px 4px 0;padding:10px 14px;border:0;border-radius:4px;background:#1479bd;color:#fff;font-weight:700}
+#ust svg{max-width:100%;background:#fff}
 </style>`);
-document.body.insertAdjacentHTML('beforeend',`<div id="lk"><div class="box"><header><span>FAST POINT</span><span>Kasa 01</span></header><div class="in"><div class="who"><h2>Logowanie kasjera</h2><p>Wpisz hasło, aby otworzyć kasę</p><div id="lk-pass"></div><div id="lk-msg"></div><p>Hasło początkowe: 1234</p></div><div class="keys">${['7','8','9','4','5','6','1','2','3','C','0','⌫'].map(k=>`<button class="${k==='C'?'c':k==='⌫'?'b':''}" data-k="${k}">${k}</button>`).join('')}<button class="ok" data-k="ok">ZALOGUJ</button></div></div></div></div>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="lk"><div class="box"><header><span>FAST POINT</span><span>Kasa 01</span></header><div class="in"><div class="who"><h2>Logowanie kasjera</h2><p>Wpisz hasło, aby otworzyć kasę</p><div id="lk-pass"></div><div id="lk-msg"></div><p id="lk-hint">Hasło początkowe: 1234</p></div><div class="keys">${['7','8','9','4','5','6','1','2','3','C','0','⌫'].map(k=>`<button class="${k==='C'?'c':k==='⌫'?'b':''}" data-k="${k}">${k}</button>`).join('')}<button class="ok" data-k="ok">ZALOGUJ</button></div></div></div></div>`);
 let pin='',buf='';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},pass=()=>get('kasaPass')||'1234',code=()=>get('kasaLoginCode')||'';
 const show=()=>$('lk-pass').textContent='•'.repeat(pin.length);
 const open=()=>{pin='';show();$('lk-msg').textContent='';$('lk').style.display='none';window.kasaLock=null};
 const lock=()=>{pin=buf='';show();$('lk-msg').textContent='';$('lk').style.display='flex';
+ const h=$('lk-hint');if(h)h.textContent=code()?'Możesz też zeskanować kod kreskowy.':get('kasaPass')?'':'Hasło początkowe: 1234';
  window.kasaLock=v=>{if(v===code()&&v){open();return 'Kasa odblokowana'}return 'Kasa zablokowana. Zaloguj się.'}};
 const bad=t=>{pin='';show();$('lk-msg').textContent=t;$('lk-msg').dataset.e=1};
 function key(k){if(k==='ok'){pin===pass()?open():bad('Nieprawidłowe hasło');return}
@@ -783,6 +808,26 @@ addEventListener('keydown',e=>{if(!window.kasaLock)return;e.stopImmediatePropaga
 const logout=()=>{close_();$('wm').style.display='none';o=[];ret=null;sel=-1;hide();draw();lock()};
 $('info').insertAdjacentHTML('beforeend','<button id="lk-out">Wyloguj</button>');$('lk-out').onclick=logout;
 lock();
+})();
+/* ustawienia logowania: hasło i kod kreskowy */
+(()=>{const q=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const d=document.createElement('div');d.id='ust';d.hidden=true;document.body.append(d);
+d.innerHTML=`<div class="box"><h2>Logowanie</h2><label>Obecne hasło<input id="u-old" type="password" inputmode="numeric"></label>
+<h3>Nowe hasło (4–12 cyfr)</h3><label>Nowe hasło<input id="u-new" type="password" inputmode="numeric"></label><label>Powtórz<input id="u-new2" type="password" inputmode="numeric"></label><button id="u-pass">Zmień hasło</button>
+<h3>Kod kreskowy</h3><label>Zeskanuj, wpisz lub wygeneruj (min. 4 znaki)<input id="u-code" autocomplete="off"></label><svg id="u-bc"></svg>
+<div><button id="u-gen">Wygeneruj</button><button id="u-save">Zapisz kod</button><button id="u-del">Usuń kod</button></div><p id="u-msg"></p><button id="u-x">Zamknij</button></div>`;
+const say=t=>q('u-msg').textContent=t,ok=()=>q('u-old').value===(get('kasaPass')||'1234')||(say('Wpisz poprawne obecne hasło.'),false);
+const bars=()=>{const v=q('u-code').value.trim();q('u-bc').style.display='none';if(v&&window.JsBarcode)try{JsBarcode(q('u-bc'),v,{format:'CODE128',height:60,width:2,margin:8});q('u-bc').style.display=''}catch(e){}};
+const put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){say('Nie udało się zapisać.');return false}};
+q('u-pass').onclick=()=>{if(!ok())return;const n=q('u-new').value;if(!/^\d{4,12}$/.test(n))return say('Hasło musi mieć 4–12 cyfr.');if(n!==q('u-new2').value)return say('Hasła nie są takie same.');if(put('kasaPass',n)){q('u-old').value=q('u-new').value=q('u-new2').value='';say('Hasło zmienione.')}};
+q('u-code').oninput=bars;
+q('u-gen').onclick=()=>{q('u-code').value='K'+String(Math.floor(Math.random()*1e10)).padStart(10,'0');bars();say('Naciśnij „Zapisz kod”.')};
+q('u-save').onclick=()=>{if(!ok())return;const c=q('u-code').value.trim();if(c.length<4)return say('Kod musi mieć co najmniej 4 znaki.');if(put('kasaLoginCode',c))say('Kod zapisany. Możesz się nim logować.')};
+q('u-del').onclick=()=>{if(!ok())return;if(put('kasaLoginCode','')){q('u-code').value='';bars();say('Kod usunięty.')}};
+q('u-x').onclick=()=>d.hidden=true;
+const b=document.createElement('button');b.textContent='Logowanie';q('tb').append(b);
+b.onclick=()=>{d.querySelectorAll('input').forEach(i=>i.value='');q('u-code').value=get('kasaLoginCode');say('');bars();d.hidden=false};
+q('lk-out').addEventListener('click',()=>d.hidden=true);
 })();
 </script>
 </body></html>
