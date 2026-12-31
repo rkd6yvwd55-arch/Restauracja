@@ -40,7 +40,7 @@ const fontsReady=()=>Promise.race([Promise.all(['500','600'].map(w=>document.fon
 let queue=[],busy=false,done=JSON.parse(localStorage.getItem('druk_done')||'[]');
 function next(){if(busy||!queue.length)return;busy=true;const r=queue.shift();draw(r);setTimeout(async()=>{await fontsReady();window.print();busy=false;setTimeout(next,500)},100)}
 $('again').onclick=()=>$('paper').innerHTML&&window.print();
-const T='paragony/'+(new URLSearchParams(location.search).get('k')||'kasa6123-9c83639697bbaef1');
+const T='paragony/'+(new URLSearchParams(location.search).get('k')||'kasarest-28d84e055a08b91e');
 let seen=0;
 const status=t=>$('st').textContent=t;
 function connect(){

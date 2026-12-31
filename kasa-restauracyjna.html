@@ -594,7 +594,7 @@ const p0=pay;pay=()=>{p0();
 const inReturns=()=>!!ret;
 (()=>{
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alertBar='Brak miejsca w pamięci przeglądarki!'}};
-let SHOP=load('kasaRestId');if(!SHOP){SHOP='kasarest-'+[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');keep('kasaRestId',SHOP)}
+const SHOP='kasarest-28d84e055a08b91e';
 let recs=load('kasaRestRec')||[],queue=load('kasaRestPrintQ')||[],mq=null,seen=0,phone=null,cur_=null;
 const E=v=>String(v).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';'),r2=v=>Math.round(v*100)/100,find=no=>recs.find(r=>r.no===no),card_=c=>gl().find(x=>x.code===c);
 document.head.insertAdjacentHTML('beforeend',`<style>#tb{display:flex;gap:4px;margin-left:auto;margin-right:8px}#s #tb button{background:#fff;color:#0a1f86;border:0;border-radius:4px;padding:5px 12px;font-weight:700;font-size:14px}#top{align-items:center}
@@ -615,7 +615,7 @@ $('clk').insertAdjacentHTML('beforebegin','<span id="tb"></span>');
 const online=()=>mq&&mq.connected&&Date.now()-seen<10000,send=r=>mq.publish('paragony/'+SHOP+'/d',JSON.stringify({t:'print',r}));
 function print(r){queue=[...queue,{...r,id:Date.now()+Math.random()}].slice(-20);keep('kasaRestPrintQ',queue);if(online())send(queue[queue.length-1]);else alertBar='Drukarka niepołączona. Wydrukuje się po połączeniu.'}
 try{if(window.mqtt){mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt');mq.on('connect',()=>mq.subscribe('paragony/'+SHOP+'/k'));
- mq.on('message',(t,p)=>{try{const m=JSON.parse(p.toString());seen=Date.now();if(m.t==='print-ok'){queue=queue.filter(r=>r.id!==m.id);keep('kasaRestPrintQ',queue)}else queue.forEach(send)}catch(e){}})}}catch(e){console.error(e)}
+ mq.on('message',(t,p)=>{try{const m=JSON.parse(p.toString());seen=Date.now();if(m.t==='print-ok'){queue=queue.filter(r=>r.id!==m.id);keep('kasaRestPrintQ',queue)}else{mq.publish('paragony/'+SHOP+'/d',JSON.stringify({t:'pong'}));if(m.t==='print-hello'&&cur_==='druk'){close();alertBar='Drukarka połączona.';draw()}queue.forEach(send)}}catch(e){}})}}catch(e){console.error(e)}
 
 /* paragon po każdej sprzedaży */
 const copy=r=>({...r,cards:(r.cards||[]).map(c=>({code:c.code,balance:(card_(c.code)||c).balance}))});
@@ -666,9 +666,9 @@ let peer=null;function connect(){if(!window.Peer)return;peer=new Peer(SHOP);
  peer.on('connection',c=>{c.on('open',()=>{phone=c;if(cur_==='qr')close()});c.on('data',m=>{if(m.t==='code'){c.send({t:'ok',text:scanned(m.v)});draw()}})});
  peer.on('disconnected',()=>setTimeout(()=>!peer.destroyed&&peer.reconnect(),2000));peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();setTimeout(connect,8000)}})}
 try{connect()}catch(e){console.error(e)}
-function qr(page,title,text){cur_=page==='telefon.html'?'qr':null;const url=new URL(page+'?k='+SHOP,location.href).href;
- win(title,`<p>${text}</p><div id="qrc" style="background:#fff;padding:10px;width:240px;margin:auto"></div><p style="word-break:break-all;font-size:12px">${E(url)}</p>${location.protocol==='file:'?'<p class="er">Otwórz kasę z adresu https, inaczej telefon się nie połączy.</p>':''}`,[]);
- window.QRCode&&new QRCode($('qrc'),{text:url,width:240,height:240})}
+function qr(page,title,text){cur_=page==='telefon.html'?'qr':'druk';const url=new URL(page+(page==='drukarka.html'?'':'?k='+SHOP),location.href).href;
+ win(title,`<p>${text}</p><div id="qrc" style="background:#fff;padding:10px;width:420px;margin:auto"></div><p style="word-break:break-all;font-size:12px">${E(url)}</p>${location.protocol==='file:'?'<p class="er">Otwórz kasę z adresu https, inaczej telefon się nie połączy.</p>':''}`,[]);
+ window.QRCode&&new QRCode($('qrc'),{text:url,width:420,height:420})}
 function history(){cur_=null;win('Paragony',recs.slice(-40).reverse().map(r=>`<div class="ln"><span>${r.ret?'Zwrot':'Paragon'} ${r.no}, zam. ${r.order}<br><small>${E(r.date)}</small></span><span>${zl(r.total)} <button data-n="${r.no}">Pokaż</button></span></div>`).join('')||'Brak paragonów.',[]);
  $('wm').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>view(find(b.dataset.n)))}
 })();
