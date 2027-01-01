@@ -1266,6 +1266,8 @@ function askPrint(bg){const w=$('wm'),title=w.querySelector('.wh')?.textContent|
   d.querySelector('button').onclick=()=>{d.remove();after=false;close0();draw()}};
  y.onclick=()=>next(print);n.onclick=()=>next(skip)}
 
+/* bez okna edycji */
+editor=()=>{};
 /* przyciski */
 const dr=draw;draw=()=>{dr();
  const n9=$('nums').children[9];if(n9){n9.textContent='r';n9.onclick=loyalty;paint(n9,{background:'#fff',color:'#f2c200',font:'900 44px Arial','text-shadow':'0 1px 1px #0008'})}
