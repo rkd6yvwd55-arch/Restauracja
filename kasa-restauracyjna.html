@@ -5,7 +5,7 @@
 <style>
 :root{color-scheme:light}
 body{margin:0;background:#111;font:700 13px Arial,sans-serif;overflow:hidden;touch-action:manipulation;color:#111}
-#s{width:1024px;height:700px;position:absolute;transform-origin:0 0;background:#cfd1d0;display:flex;flex-direction:column}
+#s{width:1024px;height:664px;position:absolute;transform-origin:0 0;background:#cfd1d0;display:flex;flex-direction:column}
 #top{background:linear-gradient(90deg,#102b68,#1c55b5);color:#fff;padding:8px 10px;display:flex;justify-content:space-between;border-bottom:3px solid #6aa9ed;letter-spacing:.2px}
 #main{flex:1;display:flex;min-height:0}
 #left{width:305px;background:#f4f4f0;border-right:3px solid #777;display:flex;flex-direction:column}
@@ -282,14 +282,14 @@ function draw(){['mods','ings','nums','cats','sizes','grid','side','drinks'].for
  btn('side','Usuń linię',()=>{if(sel>=0){o.splice(sel,1);sel=o.length-1}},'pink');
  btn('side','Anuluj zamówienie',()=>{o=[];sel=-1},'pink');
  btn('side','Na miejscu',()=>{dine='na miejscu';pay()},'green');btn('side','Na wynos',()=>{dine='na wynos';pay()},'green');
- btn('side','📷 Zdjęcia',()=>edit=!edit,edit?'on':'');
- if(edit)btn('side','Wiele naraz',photos);
+ 
+ 
  D.forEach(d=>btn('drinks',pic(d[0],d[1])+d[0],()=>edit?photo(d[0]):drink(d[0])));
  $('list').innerHTML='';if(o.some(l=>l.meal&&!l.drink))$('list').innerHTML='<div class="red">Brakuje: napój do zestawu</div>';
  o.forEach((l,i)=>{const d=document.createElement('div');d.innerHTML=`<div class="l"><span>${l.q} ${l.n}</span><span>${zl(price(l))}</span></div>`+(l.meal?[l.b,l.side,l.z+' '+(l.drink||'(wybierz napój)')].map(t=>({t:l.q+' '+t})):[]).concat(l.mods).map(m=>`<div class="m">${m.t}</div>`).join('');if(i===sel)d.firstChild.classList.add('sel');d.onclick=()=>{if(sel===i)return editor();sel=i;draw()};$('list').append(d)});
  $('sum').textContent=(edit?'Dotknij produktu, aby dodać zdjęcie\n':'')+(qty?'Ilość: '+qty+'\n':'')+(alertBar?alertBar+'\n':'')+'Razem: '+zl(total());alertBar='';$('no').textContent=no;place()}
 $('last').onclick=()=>{open_(`<h2 style="white-space:pre-line">${prev}</h2><div class="row"><button id="x">Zamknij</button></div>`);$('x').onclick=close_};
-function fit(){const k=Math.min(innerWidth/1024,innerHeight/700),s=$('s').style;s.transform=`scale(${k})`;s.left=(innerWidth-1024*k)/2+'px';s.top=(innerHeight-700*k)/2+'px'}
+function fit(){const k=Math.min(innerWidth/1024,innerHeight/664),s=$('s').style;s.transform=`scale(${k})`;s.left=(innerWidth-1024*k)/2+'px';s.top=(innerHeight-664*k)/2+'px'}
 onresize=fit;fit();setInterval(()=>$('clk').textContent=new Date().toLocaleTimeString('pl'),1000);draw();
 P['Happy Meal']=[['HM Hamburger','🍔',17,'h'],['HM Cheeseburger','🍔',19,'h'],['HM Nuggets 4','🍗',18,'h'],['HM Nuggets 6','🍗',21,'h']];
 for(const p of P['Happy Meal'])REAL[p[0]]=REAL[p[0].includes('Nug')?'Nuggetsy':p[0].slice(3)];
@@ -457,7 +457,9 @@ const draw5=draw;draw=()=>{draw5();const paying=$('over').style.display==='flex'
  add_(sd,9,5,'Dodatek',editor,'#9a5360');
  add_(sd,8,5,'Tacka',()=>pack=pack==='tacka'?'':'tacka',pack==='tacka'?'#c8201c':'#177a3c',true);
  add_(sd,8,6,'Torba',()=>pack=pack==='torba'?'':'torba',pack==='torba'?'#c8201c':'#177a3c',true);
- add_(sd,8,8,'Ceny '+(prices?'WŁ':'WYŁ'),()=>prices=!prices,'#333',true);
+ {const b=add_(sd,8,7,'Anuluj transakcję',()=>{if(!o.length&&!ret){alertBar='Brak transakcji do anulowania';return}
+   show('Anulować transakcję?',[['Tak, anuluj',()=>{if(ret){o=ret.o;ret=null}else o=[];sel=o.length-1;gcPart=null;pack=gm='';qty=0;hide()},'#c8201c'],['Nie, wróć',hide,'#168044']])},'#c8201c');
+   b.classList.add('o');b.style.cssText+=';width:62px;height:62px;font-size:11px;color:#fff;border-radius:50%!important';b.style.setProperty('border-radius','50%','important')}
  if(!view&&cat==='Lunch')add_(sd,2,5,'Dostawa',()=>{dine='dostawa';pay()},'#d5281f');
  if(pack)$('sum').textContent='Opakowanie: '+pack+'\n'+$('sum').textContent;
  if(prices)for(const b of $('grid').children){const n=b.querySelector('.hd'),f=n&&Object.values(P).flat().find(x=>x[0]===n.textContent);if(f)n.textContent+=' '+f[2]+' zł'}
@@ -994,6 +996,17 @@ const dr=draw;draw=()=>{if(!on())ed=null;dr();const l=o[sel],h=$('top2');
  b.style.cssText=`position:absolute;left:${5+col*71}px;top:${row}px;width:64px;height:55px;white-space:normal`;
  b.style.setProperty('background',ed?'#c8201c':'#177a3c','important');
  b.onclick=()=>{ed=ed?null:l;size='M';draw()};h.append(b)};
+draw();}
+</script>
+<style>#s #top{display:none!important}</style>
+<script>
+/* funkcje z dawnego górnego paska */
+{const dr=draw;draw=()=>{dr();const f=$('fx');
+ if(f&&f.children.length)[['Karty',8,'#168044'],['Telefon',104,'#1440b8'],['Drukarka',202,'#1440b8'],['Logowanie',300,'#5f2d86']].forEach(([t,x,col])=>{
+  const b=mk(f,t,()=>{[...$('side').children].find(y=>y.textContent==='Funkcje')?.click();[...$('top').querySelectorAll('button')].find(y=>y.textContent.trim()===t)?.click()});
+  b.style.cssText=`position:absolute;left:${x}px;top:310px;width:88px;height:86px;padding:3px;white-space:normal;line-height:1.15;font:700 12px 'Roboto Condensed','Arial Narrow',sans-serif;border:0;border-radius:0;color:#fff;box-shadow:inset 3px 3px 0 #fff6,inset -3px -3px 0 #0006,2px 2px 3px #0005`;
+  b.style.setProperty('background',col,'important')});
+ $('sum').textContent='Zamówienie '+no+'\n'+$('sum').textContent};
 draw();}
 </script>
 </body></html>
