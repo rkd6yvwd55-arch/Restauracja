@@ -682,8 +682,13 @@ const done0=done;done=(g,how)=>{const t=r2(total()),order=no,lines=o.slice();
 
 /* zwrot po zeskanowaniu paragonu */
 const clean=v=>String(v).trim().replace(/^P/i,'');
-function askNo(msg){cur_='ret';win('Zwrot z paragonu',`<p>Zeskanuj kod z paragonu telefonem lub czytnikiem albo wpisz numer.</p><input id="wi" inputmode="numeric"><div class="er">${msg||''}</div>`,[['Wczytaj',()=>ret($('wi').value),'g']])}
-function ret(v,qty,msg){const r=find(clean(v));if(!r||r.ret)return askNo(r?'To jest paragon zwrotu.':'Nie ma takiego paragonu na tej kasie.');
+function askNo(msg){cur_='ret';win('Zwrot z paragonu',`<p>Zeskanuj kod z paragonu telefonem lub czytnikiem albo wpisz numer.</p><input id="wi" inputmode="numeric"><div class="er">${msg||''}</div>`,[['Wczytaj',()=>ret($('wi').value),'g'],['Karta lojalnościowa',()=>loyalAsk(),'y']])}
+const loyalCards=()=>{try{return JSON.parse(localStorage.getItem('kasaLojal'))||{}}catch(e){return{}}};
+function loyalAsk(msg){cur_='ret';win('Zwrot: karta lojalnościowa',`<p>Wpisz lub zeskanuj numer karty lojalnościowej.</p><input id="wi" inputmode="numeric"><div class="er">${msg||''}</div>`,[['Pokaż paragony',()=>loyalList($('wi').value.trim()),'g'],['Wróć',()=>askNo(),'']])}
+function loyalList(code){const list=recs.filter(x=>!x.ret&&x.loyal===code).reverse();if(!list.length)return loyalAsk('Brak paragonów dla tej karty.');
+ cur_='ret';win('Paragony karty '+E(code),list.map(x=>`<div class="ln"><span>Paragon ${x.no}, zam. ${x.order}<br><small>${E(x.date)} · ${x.items.map(i=>i.qty+'× '+E(i.name)).join(', ')}</small></span><span>${zl(x.total)} ${x.items.some(i=>!i.noRet&&i.qty>i.returned)?`<button data-n="${x.no}">Wybierz</button>`:'zwrócony'}</span></div>`).join(''),[['Wróć',()=>loyalAsk(),'']]);
+ $('wm').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>ret(b.dataset.n))}
+function ret(v,qty,msg){const r=find(clean(v));if(!r&&loyalCards()[String(v).trim()]!==undefined)return loyalList(String(v).trim());if(!r||r.ret)return askNo(r?'To jest paragon zwrotu.':'Nie ma takiego paragonu na tej kasie.');
  qty=qty||r.items.map(()=>0);const left=i=>i.noRet?0:i.qty-i.returned,sum=r2(r.items.reduce((a,i,k)=>a+i.price*qty[k],0)),onlyCard=r.how!=='Gotówka';
  win(`Zwrot: paragon ${r.no}`,`<div>Zamówienie nr <b>${r.order}</b>, ${E(r.date)}, ${E(r.how)}</div>${r.items.map((i,k)=>`<div class="ln"><span>${E(i.name)}<br><small>kupiono ${i.qty}, do zwrotu ${left(i)}</small></span><span>${left(i)?`<button data-k="${k}" data-d="-1">−</button><b>${qty[k]}</b><button data-k="${k}" data-d="1">+</button>`:'brak zwrotu'}</span></div>`).join('')}<h2 class="total">Do zwrotu: ${zl(sum)}</h2>${onlyCard?'<div>Płacono kartą: zwrot tylko na kartę podarunkową.</div>':r.gcLeft?'<div>Przy zwrocie gotówką do '+zl(r.gcLeft)+' wróci najpierw na kartę podarunkową.</div>':''}<div class="er">${msg||''}</div>`,
   [['Drukuj kopię paragonu',()=>{print({...copy(r),copy:true});$('wm').querySelector('.er').textContent=online()?'Kopia wysłana do drukarki.':'Kopia wydrukuje się po połączeniu drukarki.'},'y'],...(onlyCard?[]:[['Zwrot gotówką',()=>pay(),'g']]),['Na kartę podarunkową',()=>sum?toCard():ret(r.no,qty,'Wybierz produkty (+).'),'g']]);
@@ -1249,6 +1254,7 @@ const close0=close_;close_=()=>{close0();if(dtPay&&!busy){restore();draw()}};
 const done0_=done;done=(g,how)=>{const before=o,code=cur_card(),used=spent(),sum=o.filter(l=>l.type!=='g').reduce((a,l)=>a+price(l),0);
  const bg=$('over').style.display==='flex'?$('cs')?.cloneNode(true):null;
  busy=true;done0_(g,how);busy=false;if(o===before)return;
+ if(code){const R=window.KS.recs(),x=R.at(-1);if(x&&!x.ret){x.loyal=code;save('kasaRestRec',R)}}
  if(code){const c=cards();c[code]=Math.max(0,(c[code]||0)-used)+Math.floor(sum+.001)*2;save('kasaLojal',c);loyal=null}
  if(dtPay){save('kasaDT',queue().filter(x=>x.id!==dtPay.id));const keep=dtPay.no;restore();no=keep;hide();close0()}
  askPrint(bg)};
