@@ -976,4 +976,19 @@ draw();}
  else{size=z;add(n,8,'s')}
  size='M'};}
 </script>
+<script>
+{let ed=null;const on=()=>ed&&o[sel]===ed&&ed.meal,z=()=>size==='XS'?'S':size;
+const a=add;add=(n,p,t)=>{if(!on())return a(n,p,t);
+ if(n==='Frytki'){ed.fr=true;ed.side='Frytki '+z()}
+ else if(t==='b'||t==='n'){ed.b=ed.n=n;ed.c=p;ed.p=p+8;ed.type=t;ed.mods=[]}
+ else return a(n,p,t);
+ size='M';qty=0};
+const d=drink;drink=n=>{if(!on())return d(n);ed.z=z();ed.drink=ed.z+' '+n;size='M'};
+const dr=draw;draw=()=>{if(!on())ed=null;dr();const l=o[sel],it=$('list').querySelector('.it.cur');
+ if(!it||!l||!l.meal||l.type==='h')return;
+ const b=document.createElement('button');b.textContent=ed?'Zakończ edycję':'Edytuj zestaw';
+ b.style.cssText=`display:block;width:100%;height:34px;margin-top:4px;border:0;border-radius:5px;font:700 13px Arial;color:#fff;background:${ed?'#c8201c':'#177a3c'}`;
+ b.onclick=e=>{e.stopPropagation();ed=ed?null:l;size='M';draw()};it.append(b)};
+draw();}
+</script>
 </body></html>
