@@ -740,9 +740,9 @@ function splitWin(code,msg){const c=card_(code);cur_=null;
     win('Karta rozdzielona',list.map(row).join(''),[['OK',()=>cards(),'g']])},'g'],['Wróć',()=>manage(code),'']])}
 
 /* kody z telefonu i czytnika */
-function scanned(v){v=String(v).trim();if(window.kasaLock)return window.kasaLock(v);const open=$('wm').style.display==='flex',i=$('wi');
+function scanned(v){v=String(v).trim();if(window.kasaLock)return window.kasaLock(v);if($('swi')){swapFind(v);return 'Wpisano: '+v}const open=$('wm').style.display==='flex',i=$('wi');
  if(/^P\d+$/i.test(v)){if(!find(clean(v)))return 'Nie ma takiego paragonu.';cur_='ret';ret(v);return 'Paragon '+clean(v)}
- if(open&&i){i.value=v;if(cur_==='ret')ret(v);if(cur_==='paycard')use(v);if(cur_==='merge')[...$('wm').querySelectorAll('button')].find(b=>b.textContent==='Dodaj kartę').click();return 'Wpisano: '+v}
+ if(open&&i){i.value=v;if(cur_==='ret')ret(v);if(cur_==='swap')swapFind(v);if(cur_==='paycard')use(v);if(cur_==='merge')[...$('wm').querySelectorAll('button')].find(b=>b.textContent==='Dodaj kartę').click();return 'Wpisano: '+v}
  const paying=$('cs')&&$('over').style.display!=='none';
  if(card_(v)&&(cur_==='paycard'&&open||paying&&!open&&!o.some(l=>l.gc))){use(v);return 'Karta przyjęta.'}
  if(card_(v)){balance(v);return 'Saldo: '+zl(card_(v).balance)}
@@ -766,7 +766,26 @@ function history(){cur_=null;win('Paragony',recs.slice(-40).reverse().map(r=>`<d
   w.querySelector('.er').textContent=m||'';const i=$('wi'),k=w.querySelector('[data-k=pad]');
   ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.style.cssText=GREY+';height:52px;min-width:0;font:bold 24px Arial';b.onclick=()=>i.value=c==='C'?'':c==='⌫'?i.value.slice(0,-1):(i.value+c).slice(0,16);k.append(b)});
   w.querySelector('[data-k=use]').onclick=()=>use(i.value.trim());w.querySelector('[data-k=no]').onclick=()=>{cur_=null;$('wm').style.display='none'}};}
-window.KS={newCode,card_,print,copy,askNo,history,recs:()=>recs};
+let swapPick=null;
+const swapOk=x=>x&&!x.ret&&!x.items.some(i=>i.returned||i.noRet);
+/* zamiana w tym samym okienku co menu, z klawiaturą numeryczną */
+const swapClose=()=>{cur_=null;$('mg')?.remove()};
+function swapNum(title,text,msg,okText,go,other,otherFn){cur_='swap';const w=window.KS.box(title);w.text(text);
+ const i=w.input('Numer');i.id='swi';i.setAttribute('inputmode','none');i.onkeydown=e=>{if(e.key==='Enter')go(i.value)};
+ const er=w.text(msg||'');er.style.cssText+=';color:#b00;min-height:22px;font-weight:bold';
+ const k=document.createElement('div');k.style.cssText='display:grid;grid-template-columns:repeat(3,90px);gap:6px;justify-content:center';w.b.append(k);
+ for(const t of ['1','2','3','4','5','6','7','8','9','C','0','⌫']){const x=w.B(t,()=>{i.value=t==='C'?'':t==='⌫'?i.value.slice(0,-1):i.value+t;er.textContent=''},k);x.style.cssText+=';height:52px;font-size:24px;margin:0'}
+ w.B(okText,()=>go(i.value));w.B(other,otherFn);w.B('Zamknij',swapClose);i.focus()}
+function swapAsk(msg){swapNum('Zamiana z paragonu','Zeskanuj kod z paragonu telefonem lub czytnikiem albo wpisz numer.',msg,'Wczytaj',swapFind,'Karta lojalnościowa',()=>swapCard())}
+function swapFind(v){const c=String(v).trim(),x=find(clean(v));if(!x&&loyalCards()[c]!==undefined)return swapList(c);
+ if(!swapOk(x))return swapAsk(x?'Tego zamówienia nie można zamienić.':'Nie ma takiego paragonu na tej kasie.');swapClose();swapPick(x)}
+function swapCard(msg){swapNum('Zamiana: karta lojalnościowa','Bez paragonu: wpisz lub zeskanuj numer karty dodanej przy zamówieniu.',msg,'Pokaż zamówienia',v=>swapList(v.trim()),'Wróć',()=>swapAsk())}
+function swapList(code){const list=recs.filter(x=>!x.ret&&x.loyal===code).reverse();if(!list.length)return swapCard('Brak paragonów dla tej karty.');
+ cur_='swap';const w=window.KS.box('Paragony karty '+E(code));
+ for(const x of list){const t=`Paragon ${x.no}, zam. ${x.order}, ${zl(x.total)}\n${x.date}\n${x.items.map(i=>i.qty+'× '+i.name).join(', ')}`;
+  if(swapOk(x)){w.row(t,()=>swapFind(x.no));w.b.lastChild.style.cssText+=';height:auto;white-space:pre-line;padding:8px'}else w.text(t+'\nniedostępne')}
+ w.B('Wróć',()=>swapCard());w.B('Zamknij',swapClose)}
+window.KS={swap:f=>{swapPick=f;swapAsk()},showRec,newCode,card_,print,copy,askNo,history,recs:()=>recs};
 })();
 </script>
 <script>
@@ -1420,6 +1439,7 @@ const box=(title)=>{$('mg')?.remove();const d=layer(`<div class="bd" style="${SU
   row:(t,fn)=>B(t,fn,b).style.cssText+=';display:block;width:94%;margin:4px auto',
   input:(ph,v='',type='text')=>{const i=el('input','display:block;width:80%;margin:6px auto;height:40px;font-size:20px;text-align:center');i.placeholder=ph;i.type=type;i.value=v;b.append(i);return i}}}
 
+window.KS.box=box;
 const ask=(next)=>{if(isMgr())return next();
  const w=box('Zawołaj menedżera');w.text('Ta czynność wymaga zgody menedżera.');
  w.B('Zaloguj',()=>mgrLogin(next));
@@ -1436,9 +1456,9 @@ let fxOk=false;
 const FNS=['Zwrot','Lista zwrotów i paragonów','Drukuj ponownie paragon','Saldo karty podarunkowej','Czas pracy wejście / wyjście','Wydruk czasu pracy','Karty','Telefon','Drukarka','Logowanie','Zmień cenę','Dodaj produkt','Usuń produkt'];
 const locked_=()=>J('kasaFunkcje',FNS.filter(n=>!/^(Drukuj ponownie|Czas pracy|Wydruk czasu)/.test(n)));
 const TABS_=['Śniadanie','Lunch','Sałatki','Napoje','Kawy','Desery','Happy Meal','LSM','Gift'];
-const BTNS=['Funkcje','Odebrane','Przywołaj numer','Podgląd sprzedaży','Grill','Drive thru','send to dt','Odłóż','Make / Change Meal','Promocja','Wyczyść wybór','Usuń linię','Anuluj transakcję','Tacka','Torba','Pokaż skład','Na miejscu','Na wynos','Pokaż ostatnią sprzedaż'];
-const blocked=()=>J('kasaBlok',['Usuń linię','Anuluj transakcję']);
-const keyOf=b=>{const t=b.textContent.trim();if(/^Przywołaj \(/.test(t))return'Odłóż';return[...TABS_,...BTNS].find(n=>t.startsWith(n))};
+const BTNS=['Funkcje','Odebrane','Przywołaj numer','Podgląd sprzedaży','Grill','Drive thru','send to dt','Odłóż','Make / Change Meal','Promocja','Wyczyść wybór','Tacka','Torba','Pokaż skład','Na miejscu','Na wynos','Pokaż ostatnią sprzedaż'];
+const blocked=()=>[...J('kasaBlok',[]).filter(x=>x!=='Usuń linię'),'Anuluj transakcję'];
+const keyOf=b=>{const t=b.textContent.trim();if(/^Przywołaj \(/.test(t))return'Odłóż';return[...TABS_,...BTNS,'Anuluj transakcję'].find(n=>t.startsWith(n))};
 let pass_=false;
 addEventListener('click',e=>{const b=e.target.closest?.('button');if(pass_||isMgr()||!b||!b.closest('#r,#last')&&b.id!=='last'||b.closest('#fx'))return;
  if(!blocked().includes(keyOf(b)))return;e.stopImmediatePropagation();e.preventDefault();const k=keyOf(b);ask(()=>{pass_=true;([...document.querySelectorAll('#r button,#last')].find(x=>keyOf(x)===k&&x.offsetParent&&!x.closest('#fx'))||b).click();pass_=false})},true);
@@ -1454,7 +1474,7 @@ const act=t=>{const a=who;who=boss;log(t);who=a};
 const menu=()=>{const w=box('Dodatkowe funkcje');
  w.row('Usuń złożone zamówienie',()=>orders('Usuń zamówienie',remove));
  w.row(swap?'Przerwij zamianę zamówienia':'Zamień złożone zamówienie',()=>{if(swap){swap=null;o=[];sel=-1;return close()}
-  if(o.length){w.text('Najpierw zakończ bieżące zamówienie.');return}orders('Które zamienić?',r=>{swap={r,boss};close();alertBar=`Zamiana zam. ${r.order}: nabij nowe za min. ${zl(r.total)}`;draw()})});
+  if(o.length){w.text('Najpierw zakończ bieżące zamówienie.');return}close();window.KS.swap(r=>{swap={r,boss};alertBar=`Zamiana zam. ${r.order}: nabij nowe za min. ${zl(r.total)}`;draw()})});
  w.row('Rabat na bieżące zamówienie',discount);w.row('Raport dnia na żywo',report);
  w.row('Konta pracowników',accounts);w.row('Blokady dla zwykłych kont',fnConfig);w.row('Dziennik menedżera',()=>{const w=box('Dziennik menedżera');w.text(J('kasaDziennik',[]).slice(-40).reverse().join('\n')||'Brak wpisów');w.B('Wróć',menu)});
  w.B('Zamknij',close)}
@@ -1491,17 +1511,26 @@ const edit=(u)=>{const main=u.id===0,w=box(main?'Konto główne menedżera':'Kon
  if(!main&&u.login)w.B('Usuń konto',()=>{S('kasaKonta',acc().filter(x=>x.id!==u.id));act('usunięto konto '+u.login);fill();accounts()});
  w.B('Wróć',accounts)}
 
-/* zamiana zamówienia */
-const pay_=pay;pay=()=>{if(!swap)return pay_();const r=swap.r,t=Math.round(total()*100)/100;
+/* zamiana zamówienia: zwykły ekran płatności na kwotę dopłaty */
+const r2_=v=>Math.round(v*100)/100;
+const finishSwap=(g,how)=>{const r=swap.r,t=r2_(total()),diff=r2_(t-r.total),parts=(window.splitPay&&splitPay.o===o?splitPay.list.slice(1):[]);
+ const kc=window.gcPart&&gcPart.o===o?gl().find(x=>x.code===gcPart.code):null;let used=0;
+ if(kc){used=r2_(Math.min(kc.balance,t-paidSum()));const a=gl(),c=a.find(x=>x.code===kc.code);c.balance=r2_(c.balance-used);gs(a)}
+ const change=how==='Gotówka'?Math.max(0,r2_(g-t)):0,last=r2_(diff-used-parts.reduce((x,p)=>x+p[1],0));
+ const txt=diff>0?'Zamiana, dopłata '+zl(diff)+': '+[used?'Karta podarunkowa '+zl(used):'',...parts.map(p=>p[0]+' '+zl(p[1])),last>0?how+' '+zl(last):'',change?'Reszta '+zl(change):''].filter(Boolean).join(', '):'Zamiana bez dopłaty';
+ r.items=o.map(l=>({name:l.n||l.b,qty:l.q,price:price(l)/l.q,sum:price(l),returned:0,noRet:!!l.don}));r.total=t;r.pay=(r.pay||'')+'\n'+txt;
+ S('kasaRestRec',window.KS.recs());const h=J('kasaSales',{});h[r.order]=o;S('kasaSales',h);forget(r);boss=swap.boss;act(`zamieniono zam. ${r.order}, dopłata ${zl(diff)}`);
+ prev=`Zamówienie ${r.order} (zamiana)\n${o.map(l=>l.q+' '+(l.n||l.b)).join('\n')}\nRazem ${zl(t)}\n${txt}`;
+ const bg=$('over').style.display==='flex'?$('cs')?.cloneNode(true):null;
+ swap=null;window.splitPay=null;gcPart=null;o=[];sel=-1;pack='';close_();hide();window.KS.showRec(r,true);askPrint(bg);draw()};
+const pay_=pay;pay=()=>{if(!swap)return pay_();const r=swap.r,t=r2_(total());
  if(!o.length||o.some(l=>l.gc||miss(l).length)){alertBar='Uzupełnij nowe zamówienie';return}
  if(t<r.total-.001){alertBar='Za tanie: minimum '+zl(r.total);return}
- const diff=t-r.total,w=box('Zamiana zam. '+r.order);w.text(diff>.001?'Dopłata: '+zl(diff):'Bez dopłaty');
- const ok=how=>{r.items=o.map(l=>({name:l.n,qty:l.q,price:price(l)/l.q,sum:price(l),returned:0,noRet:!!l.don}));r.total=t;r.pay+=`\nZamiana, dopłata ${zl(diff)} ${how}`;
-  S('kasaRestRec',window.KS.recs());const h=J('kasaSales',{});h[r.order]=o;S('kasaSales',h);forget(r);boss=swap.boss;act(`zamieniono zam. ${r.order}, dopłata ${zl(diff)}`);
-  window.KS.print({...window.KS.copy(r),copy:false});swap=null;o=[];sel=-1;close()};
- if(diff>.001){w.B('Gotówka',()=>ok('gotówką'));w.B('Karta',()=>ok('kartą'))}else w.B('Zatwierdź',()=>ok(''));w.B('Wróć',close)};
+ if(t-r.total<.001)return finishSwap(t,'');
+ if(!(window.splitPay&&splitPay.o===o))window.splitPay={o,list:[['wcześniej',r.total]]};
+ pay_()};
 const send_=sendScreen;sendScreen=()=>{if(swap){alertBar='Najpierw dokończ zamianę';return}send_()};
-const done_=done;done=(g,how)=>{const n=window.KS.recs().at(-1);done_(g,how);const r=window.KS.recs().at(-1);if(r&&r!==n&&who){r.who=who.login;S('kasaRestRec',window.KS.recs())}};
+const done_=done;done=(g,how)=>{if(swap)return finishSwap(g,how);const n=window.KS.recs().at(-1);done_(g,how);const r=window.KS.recs().at(-1);if(r&&r!==n&&who){r.who=who.login;S('kasaRestRec',window.KS.recs())}};
 
 const out=$('lk-out').onclick;$('lk-out').onclick=()=>{const go=()=>{swap=null;who=null;close();out();fill()};o.length?ask(go):go()};
 const dr=draw;draw=()=>{dr();name();
