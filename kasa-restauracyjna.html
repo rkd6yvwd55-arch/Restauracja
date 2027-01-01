@@ -755,6 +755,13 @@ function qr(page,title,text){cur_=page==='telefon.html'?'qr':'druk';const url=ne
   window.QRCode&&new QRCode($('qrc'),{text:url,width:420,height:420,correctLevel:QRCode.CorrectLevel.L})}
 function history(){cur_=null;win('Paragony',recs.slice(-40).reverse().map(r=>`<div class="ln"><span>${r.ret?'Zwrot':'Paragon'} ${r.no}, zam. ${r.order}<br><small>${E(r.date)}</small></span><span>${zl(r.total)} <button data-n="${r.no}">Pokaż</button></span></div>`).join('')||'Brak paragonów.',[]);
  $('wm').querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>showRec(find(b.dataset.n)))}
+{
+ const w0=win;win=(...a)=>{$('wm').firstChild.style.cssText='';w0(...a)};
+ const ask=gcAsk;gcAsk=m=>{ask(m);const w=$('wm').firstChild;w.style.cssText='display:block;padding:0;height:auto;'+METAL;
+  w.innerHTML=`${BADGE}<div style="${SUNK};margin:10px 40px;padding:8px">Zeskanuj kartę podarunkową lub wpisz numer<input id="wi" inputmode="numeric" placeholder="Numer karty" style="width:100%;box-sizing:border-box;margin-top:8px;font-size:22px;text-align:center"><div class="er" style="color:#b00"></div></div><div data-k="pad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 40px 10px"></div><div style="display:flex;justify-content:space-between;padding:0 4px 4px"><button data-k="use" style="${GREY}">Użyj karty</button><button data-k="no" style="${GREY}">Anuluj</button></div>`;
+  w.querySelector('.er').textContent=m||'';const i=$('wi'),k=w.querySelector('[data-k=pad]');
+  ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.style.cssText=GREY+';height:52px;min-width:0;font:bold 24px Arial';b.onclick=()=>i.value=c==='C'?'':c==='⌫'?i.value.slice(0,-1):(i.value+c).slice(0,16);k.append(b)});
+  w.querySelector('[data-k=use]').onclick=()=>use(i.value.trim());w.querySelector('[data-k=no]').onclick=()=>{cur_=null;$('wm').style.display='none'}};}
 window.KS={newCode,card_,print,copy,askNo,history,recs:()=>recs};
 })();
 </script>
@@ -812,16 +819,16 @@ let pin='',buf='';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},pass=()=>get('kasaPass')||'1234',code=()=>get('kasaLoginCode')||'';
 const show=()=>$('lk-pass').textContent='•'.repeat(pin.length);
 const open=()=>{pin='';show();$('lk-msg').textContent='';$('lk').style.display='none';window.kasaLock=null};
-const lock=()=>{pin=buf='';show();$('lk-msg').textContent='';$('lk').style.display='flex';
+const lock=()=>{window.loginReset?.();pin=buf='';show();$('lk-msg').textContent='';$('lk').style.display='flex';
  const h=$('lk-hint');if(h)h.textContent=code()?'Możesz też zeskanować kod kreskowy.':get('kasaPass')?'':'Hasło początkowe: 1234';
- window.kasaLock=v=>{if(v===code()&&v){open();return 'Kasa odblokowana'}return 'Kasa zablokowana. Zaloguj się.'}};
+ window.kasaLock=v=>{if(window.KA.scan(v)){open();return 'Kasa odblokowana'}return 'Kasa zablokowana. Zaloguj się.'}};
 const bad=t=>{pin='';show();$('lk-msg').textContent=t;$('lk-msg').dataset.e=1};
 window.kasaPad={lock,open};
-function key(k){if(window.padKey){window.padKey(k);return}if(k==='ok'){pin===pass()?open():bad('Nieprawidłowe hasło');return}
+function key(k){if(window.padKey){window.padKey(k);return}if(window.loginKey&&window.loginKey(k))return;if(k==='ok'){window.KA.login(pin,$('lk-login').value)?open():bad('Nieprawidłowy login lub hasło');return}
  pin=k==='C'?'':k==='⌫'?pin.slice(0,-1):(pin+k).slice(0,12);$('lk-msg').textContent='';show()}
 $('lk').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
-addEventListener('keydown',e=>{if(!window.kasaLock)return;e.stopImmediatePropagation();e.preventDefault();
- if(e.key==='Enter'){if(buf&&buf===code())open();else key('ok');buf=''}
+addEventListener('keydown',e=>{if(!window.kasaLock||window.mgrAsk)return;e.stopImmediatePropagation();e.preventDefault();
+ if(e.key==='Enter'){if(buf&&window.KA.scan(buf))open();else key('ok');buf=''}
  else if(e.key==='Backspace')key('⌫');else if(e.key.length===1){buf+=e.key;if(/\d/.test(e.key))key(e.key)}},true);
 const logout=()=>{close_();$('wm').style.display='none';o=[];ret=null;sel=-1;hide();draw();lock()};
 $('info').insertAdjacentHTML('beforeend','<button id="lk-out">Wyloguj</button>');$('lk-out').onclick=logout;
@@ -830,7 +837,7 @@ lock();
 /* ustawienia logowania: hasło i kod kreskowy */
 (()=>{const q=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
 const d=document.createElement('div');d.id='ust';d.hidden=true;document.body.append(d);
-d.innerHTML=`<div class="box"><h2>Logowanie</h2><label>Obecne hasło<input id="u-old" type="password" inputmode="numeric"></label>
+d.innerHTML=`<div class="box"><h2>Hasło i identyfikator menedżera</h2><label>Obecne hasło<input id="u-old" type="password" inputmode="numeric"></label>
 <h3>Nowe hasło (4–12 cyfr)</h3><label>Nowe hasło<input id="u-new" type="password" inputmode="numeric"></label><label>Powtórz<input id="u-new2" type="password" inputmode="numeric"></label><button id="u-pass">Zmień hasło</button>
 <h3>Kod kreskowy</h3><label>Zeskanuj, wpisz lub wygeneruj (min. 4 znaki)<input id="u-code" autocomplete="off"></label><svg id="u-bc"></svg>
 <div><button id="u-gen">Wygeneruj</button><button id="u-save">Zapisz kod</button><button id="u-del">Usuń kod</button></div><p id="u-msg"></p><button id="u-x">Zamknij</button></div>`;
@@ -1144,15 +1151,6 @@ function resetAsk(){const l=cur();if(!l)return;const it=[],add=(label,f)=>it.pus
  d.querySelectorAll('[data-i]').forEach(e=>{e.textContent=it[+e.dataset.i][0];e.onclick=()=>{const on=!e.dataset.on;e.dataset.on=on?'1':'';e.style.background=on?'#245a9c':'';e.style.color=on?'#fff':''}});
  d.querySelector('[data-k=no]').onclick=()=>d.remove();
  d.querySelector('[data-k=ok]').onclick=()=>{d.querySelectorAll('[data-on="1"]').forEach(e=>it[+e.dataset.i][1]());if(hm)hmApple(l);else if(l.meal)refill(l,need);gm='';d.remove();draw()}}
-{
- const w0=win;win=(...a)=>{$('wm').firstChild.style.cssText='';w0(...a)};
- const ask=gcAsk;gcAsk=m=>{ask(m);const w=$('wm').firstChild;w.style.cssText='display:block;padding:0;height:auto;'+METAL;
-  w.innerHTML=`${BADGE}<div style="${SUNK};margin:10px 40px;padding:8px">Zeskanuj kartę podarunkową lub wpisz numer<input id="wi" inputmode="numeric" placeholder="Numer karty" style="width:100%;box-sizing:border-box;margin-top:8px;font-size:22px;text-align:center"><div class="er" style="color:#b00"></div></div><div data-k="pad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 40px 10px"></div><div style="display:flex;justify-content:space-between;padding:0 4px 4px"><button data-k="use" style="${GREY}">Użyj karty</button><button data-k="no" style="${GREY}">Anuluj</button></div>`;
-  w.querySelector('.er').textContent=m||'';const i=$('wi'),k=w.querySelector('[data-k=pad]');
-  ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.style.cssText=GREY+';height:52px;min-width:0;font:bold 24px Arial';b.onclick=()=>i.value=c==='C'?'':c==='⌫'?i.value.slice(0,-1):(i.value+c).slice(0,16);k.append(b)});
-  w.querySelector('[data-k=use]').onclick=()=>use(i.value.trim());w.querySelector('[data-k=no]').onclick=()=>{cur_=null;$('wm').style.display='none'}};
- const dr=draw;draw=()=>{dr();};
- draw();}
 </script>
 <style>
 #s #lw,#s #dtv,#s #dts{position:absolute;inset:0;font-family:Arial,sans-serif}
@@ -1382,4 +1380,134 @@ const dr=draw;draw=()=>{dr();
   const c=mk($('side'),'Anuluj dodawanie',()=>placing=null);c.classList.add('cfg');XY(c,0,7);paint(c,{background:'#c8201c',color:'#fff',width:'64px',height:'64px','z-index':'5','white-space':'normal',font:'700 11px Arial'})}};
 draw();}
 </script>
-<script>{const B='data:image/jpeg;base64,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';const d=draw;draw=()=>{d();for(const b of $('r').querySelectorAll('#top2 button'))if(b.textContent.trim()==='Bez sosu'&&!b.querySelector('img')){b.innerHTML='<span style="font-size:9px;display:block">Bez sosu</span><img src="'+B+'" alt="" style="width:100%;height:38px;object-fit:contain">';b.style.padding='0'}};draw();}</script></body></html>
+<script>{const B='data:image/jpeg;base64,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';const d=draw;draw=()=>{d();for(const b of $('r').querySelectorAll('#top2 button'))if(b.textContent.trim()==='Bez sosu'&&!b.querySelector('img')){b.innerHTML='<span style="font-size:9px;display:block">Bez sosu</span><img src="'+B+'" alt="" style="width:100%;height:38px;object-fit:contain">';b.style.padding='0'}};draw();}</script><script>
+/* menedżer i konta pracowników */
+{const el=(t,css,x,f)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(x!=null)e.textContent=x;if(f)e.onclick=f;return e},paint=(b,o)=>{for(const k in o)b.style.setProperty(k,o[k],'important')};
+const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},S=(k,v)=>{try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))}catch(e){alertBar='Nie udało się zapisać'}};
+const G=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},acc=()=>J('kasaKonta',[]);
+const all=()=>[{id:0,login:/^\d+$/.test(G('kasaMgrName'))?G('kasaMgrName'):'1',pass:G('kasaPass')||'1234',code:G('kasaLoginCode'),mgr:true},...acc()];
+let who=null,swap=null;
+const isMgr=()=>!!(who&&who.mgr);
+const log=t=>S('kasaDziennik',[...J('kasaDziennik',[]),new Date().toLocaleString('pl-PL')+' · '+(who?who.login:'?')+' · '+t].slice(-200));
+const name=()=>{const s=document.querySelector('#info span');if(s&&who)s.textContent='Kasjer: '+who.login};
+window.KA={
+ login(pin,l){const u=all().find(x=>norm(x.login)===norm(l)&&x.pass===pin);if(u){who=u;name();$('lk-login').value=''}return !!u},
+ scan(c){const u=c&&all().find(x=>x.code===c);if(u){who=u;name()}return !!u}};
+const norm=t=>String(t).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');
+const inp=$('lk-pass').parentNode.insertBefore(el('input','display:block;width:100%;box-sizing:border-box;height:46px;font-size:20px;text-align:center;margin-bottom:8px;cursor:pointer'),$('lk-pass'));
+inp.id='lk-login';inp.placeholder='Login (cyfry)';inp.readOnly=true;inp.inputMode='none';inp.tabIndex=-1;inp.onfocus=()=>inp.blur();inp.autocomplete='off';inp.spellcheck=false;
+const fill=()=>{inp.value='';const h=$('lk-hint');h.textContent=all().some(u=>u.code)?'Możesz też zeskanować identyfikator.':G('kasaPass')?'':'Login: 1, hasło: 1234'};
+fill();$('lk').querySelector('p').textContent='Wpisz login i hasło, aby otworzyć kasę';
+let field=0;
+const mark=f=>{field=f;inp.style.border=f?'1px solid #888':'3px solid #f2a93b';$('lk-pass').style.outline=f?'3px solid #f2a93b':''};
+inp.onclick=()=>mark(0);$('lk-pass').onclick=()=>mark(1);
+window.loginReset=()=>{inp.value='';mark(0)};mark(0);
+window.loginKey=k=>{if(field||inp.hidden)return false;$('lk-msg').textContent='';
+ if(k==='ok'){if(inp.value)mark(1)}else inp.value=k==='C'?'':k==='⌫'?inp.value.slice(0,-1):(inp.value+k).slice(0,8);return true};
+const h2=$('lk').querySelector('h2');new MutationObserver(()=>inp.hidden=h2.textContent!=='Logowanie kasjera').observe(h2,{childList:true});
+
+/* okna w stylu kasy */
+const close=()=>{$('mg')?.remove();if(window.mgrAsk){window.mgrAsk=false;window.kasaLock=null}draw()};
+const box=(title)=>{$('mg')?.remove();const d=layer(`<div class="bd" style="${SUNK};margin:10px 20px;padding:12px;font:18px Arial;color:#111;text-align:center;max-height:440px;overflow:auto"></div><div class="ft" style="text-align:center;padding:6px"></div>`);
+ d.id='mg';d.className='cfg';d.firstChild.style.transform=`scale(${Math.min(1,innerWidth/760,innerHeight/640)})`;
+ const b=d.querySelector('.bd'),f=d.querySelector('.ft');b.append(el('h2','margin:0 0 10px',title));
+ const B=(t,fn,host=f)=>{const x=el('button',GREY+';margin:4px',t,fn);host.append(x);return x};
+ return{b,B,text:t=>{const p=el('p','margin:6px;white-space:pre-line',t);b.append(p);return p},
+  row:(t,fn)=>B(t,fn,b).style.cssText+=';display:block;width:94%;margin:4px auto',
+  input:(ph,v='',type='text')=>{const i=el('input','display:block;width:80%;margin:6px auto;height:40px;font-size:20px;text-align:center');i.placeholder=ph;i.type=type;i.value=v;b.append(i);return i}}}
+
+const ask=(next)=>{if(isMgr())return next();
+ const w=box('Zawołaj menedżera');w.text('Ta czynność wymaga zgody menedżera.');
+ w.B('Zaloguj',()=>mgrLogin(next));
+ w.B('Zamknij',close)}
+const mgrLogin=(next)=>{const w=box('Zaloguj menedżera');w.text('Zeskanuj identyfikator lub wpisz hasło.');
+  const i=w.input('Hasło / kod','','password'),m=w.text('');i.autocomplete='off';
+  const go=(v=i.value.trim())=>{const u=all().find(x=>x.mgr&&v&&(x.pass===v||x.code===v));if(!u){i.value='';m.textContent='Brak uprawnień menedżera.';return'Brak uprawnień'}
+   close();const prev=who;who=u;log('zgoda menedżera (kasjer: '+(prev?prev.login:'?')+')');next();who=prev;draw();return'Zatwierdzono'};
+  i.onkeydown=e=>{if(e.key==='Enter')go()};
+  const k=el('div','display:grid;grid-template-columns:repeat(3,90px);gap:4px;justify-content:center');w.b.append(k);
+  for(const c of '123456789C0⌫')w.B(c,()=>i.value=c==='C'?'':c==='⌫'?i.value.slice(0,-1):i.value+c,k).style.cssText+=';min-width:0;height:48px';
+  w.B('Zaloguj',()=>go());w.B('Zamknij',close);window.mgrAsk=true;window.kasaLock=go;i.readOnly=true;i.inputMode='none';i.onfocus=()=>i.blur()};
+let fxOk=false;
+const FNS=['Zwrot','Lista zwrotów i paragonów','Drukuj ponownie paragon','Saldo karty podarunkowej','Czas pracy wejście / wyjście','Wydruk czasu pracy','Karty','Telefon','Drukarka','Logowanie','Zmień cenę','Dodaj produkt','Usuń produkt'];
+const locked_=()=>J('kasaFunkcje',FNS.filter(n=>!/^(Drukuj ponownie|Czas pracy|Wydruk czasu)/.test(n)));
+const TABS_=['Śniadanie','Lunch','Sałatki','Napoje','Kawy','Desery','Happy Meal','LSM','Gift'];
+const BTNS=['Funkcje','Odebrane','Przywołaj numer','Podgląd sprzedaży','Grill','Drive thru','send to dt','Odłóż','Make / Change Meal','Promocja','Wyczyść wybór','Usuń linię','Anuluj transakcję','Tacka','Torba','Pokaż skład','Na miejscu','Na wynos','Pokaż ostatnią sprzedaż'];
+const blocked=()=>J('kasaBlok',['Usuń linię','Anuluj transakcję']);
+const keyOf=b=>{const t=b.textContent.trim();if(/^Przywołaj \(/.test(t))return'Odłóż';return[...TABS_,...BTNS].find(n=>t.startsWith(n))};
+let pass_=false;
+addEventListener('click',e=>{const b=e.target.closest?.('button');if(pass_||isMgr()||!b||!b.closest('#r,#last')&&b.id!=='last'||b.closest('#fx'))return;
+ if(!blocked().includes(keyOf(b)))return;e.stopImmediatePropagation();e.preventDefault();const k=keyOf(b);ask(()=>{pass_=true;([...document.querySelectorAll('#r button,#last')].find(x=>keyOf(x)===k&&x.offsetParent&&!x.closest('#fx'))||b).click();pass_=false})},true);
+const fnConfig=()=>{const w=box('Blokady dla zwykłych kont');w.text('Zaznaczone wymaga logowania menedżera.');const tabs=new Set(blocked()),fns=new Set(locked_());
+ for(const[title,list,set]of[['Zakładki',TABS_,tabs],['Przyciski na kasie',BTNS,tabs],['W zakładce Funkcje',FNS,fns]]){w.b.append(el('h3','margin:10px 0 4px',title));
+  for(const n of list){const l=el('label','display:block;width:80%;margin:4px auto;padding:8px;text-align:left;background:#d4d6d6'),c=el('input','width:22px;height:22px;margin-right:10px;vertical-align:middle');c.type='checkbox';c.checked=set.has(n);c.onchange=()=>c.checked?set.add(n):set.delete(n);l.append(c,n);w.b.append(l)}}
+ w.B('Zapisz',()=>{S('kasaBlok',[...tabs]);S('kasaFunkcje',[...fns]);act('zmieniono blokady');menu()});w.B('Wróć',menu)};
+
+/* panel menedżera: po zgodzie kasjera działa do zamknięcia */
+let boss=null;
+const panel=()=>ask(()=>{boss=who;menu()});
+const act=t=>{const a=who;who=boss;log(t);who=a};
+const menu=()=>{const w=box('Dodatkowe funkcje');
+ w.row('Usuń złożone zamówienie',()=>orders('Usuń zamówienie',remove));
+ w.row(swap?'Przerwij zamianę zamówienia':'Zamień złożone zamówienie',()=>{if(swap){swap=null;o=[];sel=-1;return close()}
+  if(o.length){w.text('Najpierw zakończ bieżące zamówienie.');return}orders('Które zamienić?',r=>{swap={r,boss};close();alertBar=`Zamiana zam. ${r.order}: nabij nowe za min. ${zl(r.total)}`;draw()})});
+ w.row('Rabat na bieżące zamówienie',discount);w.row('Raport dnia na żywo',report);
+ w.row('Konta pracowników',accounts);w.row('Blokady dla zwykłych kont',fnConfig);w.row('Dziennik menedżera',()=>{const w=box('Dziennik menedżera');w.text(J('kasaDziennik',[]).slice(-40).reverse().join('\n')||'Brak wpisów');w.B('Wróć',menu)});
+ w.B('Zamknij',close)}
+const orders=(title,fn)=>{const w=box(title),a=window.KS.recs().filter(r=>!r.ret&&!r.items.some(i=>i.returned||i.noRet)).slice(-30).reverse();
+ if(!a.length)w.text('Brak zamówień.');for(const r of a)w.row(`Zam. ${r.order} · ${zl(r.total)}\n${r.items.map(i=>i.qty+'× '+i.name).join(', ')}`,()=>fn(r));
+ w.b.querySelectorAll('button').forEach(x=>x.style.cssText+=';height:auto;white-space:pre-line;padding:8px');w.B('Wróć',menu)}
+const forget=r=>{const c=J('kasaRestCalls',{});delete c[r.no];S('kasaRestCalls',c)};
+const remove=(r)=>{const w=box('Usunąć zamówienie '+r.order+'?');w.text(`${zl(r.total)}, ${r.how}\nZniknie z paragonów i raportów. Pieniądze oddaj klientowi ręcznie.`);
+ w.B('Tak, usuń',()=>{const a=window.KS.recs(),i=a.indexOf(r);if(i>=0)a.splice(i,1);S('kasaRestRec',a);forget(r);const h=J('kasaSales',{});delete h[r.order];S('kasaSales',h);act(`usunięto zam. ${r.order} (${zl(r.total)})`);menu()});w.B('Wróć',menu)}
+const discount=()=>{const w=box('Rabat');if(!o.length||total()<=0){w.text('Brak zamówienia.');return w.B('Wróć',menu)}
+ for(const p of[10,20,50,100])w.B(p+'%',()=>{if(o.some(l=>l.rab))return w.text('Rabat już dodany.');const v=-Math.round(total()*p)/100;
+  o.push({q:1,b:'Rabat',n:'Rabat menedżera '+p+'%',p:v,c:v,z:'M',mods:[],meal:false,type:'x',rab:1,don:1});sel=o.length-1;act(`rabat ${p}% (${zl(-v)})`);close()});w.B('Wróć',menu)}
+const report=()=>{const w=box('Raport dnia'),a=window.KS.recs().filter(r=>r.date.startsWith(new Date().toLocaleDateString('pl-PL'))),s=a.filter(r=>!r.ret),sum=l=>l.reduce((x,r)=>x+Math.abs(r.total),0);
+ const top={},by={};for(const r of s){by[r.who||'—']=(by[r.who||'—']||0)+r.total;for(const i of r.items)top[i.name]=(top[i.name]||0)+i.qty}
+ w.text(`Sprzedaż: ${zl(sum(s))} (${s.length} zam.)\nZwroty: ${zl(sum(a.filter(r=>r.ret)))}\nŚrednie zamówienie: ${zl(s.length?sum(s)/s.length:0)}`);
+ w.text('Bestsellery:\n'+(Object.entries(top).sort((x,y)=>y[1]-x[1]).slice(0,5).map(x=>x[1]+'× '+x[0]).join('\n')||'—'));
+ w.text('Kasjerzy:\n'+(Object.entries(by).map(x=>x[0]+': '+zl(x[1])).join('\n')||'—'));w.B('Wróć',menu)}
+const accounts=()=>{const w=box('Konta pracowników');for(const u of all())w.row('Login '+u.login+(u.mgr?' · menedżer':''),()=>edit(u));
+ w.B('Nowe konto',()=>edit({id:Date.now(),login:'',pass:'',code:'',mgr:false}));w.B('Wróć',menu)}
+const edit=(u)=>{const main=u.id===0,w=box(main?'Konto główne menedżera':'Konto pracownika'),n=w.input('Login (same cyfry)',u.login);n.inputMode='numeric';
+ let p,c,m;const bar=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ const draw_=()=>{bar.innerHTML='';bar.style.display='none';if(c.value&&window.JsBarcode)try{JsBarcode(bar,c.value,{format:'CODE128',height:50,width:2,margin:8});bar.style.display=''}catch(e){}};
+ if(!main){p=w.input('Hasło (4–12 cyfr)',u.pass);p.inputMode='numeric';c=w.input('Kod identyfikatora (zeskanuj lub wygeneruj)',u.code);c.oninput=draw_;
+  const l=el('label','display:block;margin:6px',' Konto menedżera');m=el('input');m.type='checkbox';m.checked=u.mgr;l.prepend(m);w.b.append(l,bar);draw_();
+  w.B('Generuj kod',()=>{c.value='K'+String(Math.floor(Math.random()*1e10)).padStart(10,'0');draw_()})}
+ else w.B('Hasło i identyfikator',()=>{close();[...$('tb').children].find(x=>x.textContent==='Logowanie')?.click()});
+ const err=w.text('');
+ w.B('Zapisz',()=>{const login=n.value.trim(),others=all().filter(x=>x.id!==u.id);
+  if(!/^\d{1,8}$/.test(login)||others.some(x=>norm(x.login)===norm(login)))return err.textContent='Login: 1–8 cyfr, inny niż pozostałe.';
+  if(main){S('kasaMgrName',login)}else{const code=c.value.trim();if(!/^\d{4,12}$/.test(p.value)||others.some(x=>x.pass===p.value))return err.textContent='Hasło: 4–12 cyfr, inne niż pozostałe.';
+   if(code&&(code.length<4||others.some(x=>x.code===code)))return err.textContent='Kod za krótki lub zajęty.';
+   S('kasaKonta',[...acc().filter(x=>x.id!==u.id),{id:u.id,login,pass:p.value,code,mgr:m.checked}])}
+  act('zapisano konto '+login);fill();accounts()});
+ if(!main&&u.login)w.B('Usuń konto',()=>{S('kasaKonta',acc().filter(x=>x.id!==u.id));act('usunięto konto '+u.login);fill();accounts()});
+ w.B('Wróć',accounts)}
+
+/* zamiana zamówienia */
+const pay_=pay;pay=()=>{if(!swap)return pay_();const r=swap.r,t=Math.round(total()*100)/100;
+ if(!o.length||o.some(l=>l.gc||miss(l).length)){alertBar='Uzupełnij nowe zamówienie';return}
+ if(t<r.total-.001){alertBar='Za tanie: minimum '+zl(r.total);return}
+ const diff=t-r.total,w=box('Zamiana zam. '+r.order);w.text(diff>.001?'Dopłata: '+zl(diff):'Bez dopłaty');
+ const ok=how=>{r.items=o.map(l=>({name:l.n,qty:l.q,price:price(l)/l.q,sum:price(l),returned:0,noRet:!!l.don}));r.total=t;r.pay+=`\nZamiana, dopłata ${zl(diff)} ${how}`;
+  S('kasaRestRec',window.KS.recs());const h=J('kasaSales',{});h[r.order]=o;S('kasaSales',h);forget(r);boss=swap.boss;act(`zamieniono zam. ${r.order}, dopłata ${zl(diff)}`);
+  window.KS.print({...window.KS.copy(r),copy:false});swap=null;o=[];sel=-1;close()};
+ if(diff>.001){w.B('Gotówka',()=>ok('gotówką'));w.B('Karta',()=>ok('kartą'))}else w.B('Zatwierdź',()=>ok(''));w.B('Wróć',close)};
+const send_=sendScreen;sendScreen=()=>{if(swap){alertBar='Najpierw dokończ zamianę';return}send_()};
+const done_=done;done=(g,how)=>{const n=window.KS.recs().at(-1);done_(g,how);const r=window.KS.recs().at(-1);if(r&&r!==n&&who){r.who=who.login;S('kasaRestRec',window.KS.recs())}};
+
+const out=$('lk-out').onclick;$('lk-out').onclick=()=>{const go=()=>{swap=null;who=null;close();out();fill()};o.length?ask(go):go()};
+const dr=draw;draw=()=>{dr();name();
+ const fx=[...($('fx')?.querySelectorAll('button')||[])],full=isMgr()||fxOk;
+ if(!fx.length)fxOk=false;else if(!full){
+  const hid=locked_(),rm=fx.filter(b=>hid.includes(b.textContent.trim()));rm.forEach(b=>b.remove());
+  if(rm.length){const m=el('button','','Zaloguj menedżera',()=>mgrLogin(()=>{fxOk=true;draw()}));m.className='cfg';$('fx').append(m);
+   paint(m,{position:'absolute',left:'150px',top:'310px',width:'190px',height:'80px',background:'#5f2d86',color:'#fff',font:'700 18px Arial'})}}
+ if($('over').style.display!=='flex'){const b=el('button','','Mene\u00addżer',panel);b.className='cfg';$('side').append(b);XY(b,9,5);
+  paint(b,{position:'absolute',width:'62px',height:'62px','border-radius':'50%',border:'1px solid #0006',background:'radial-gradient(circle at 40% 30%,#8a5bd0,#3d1a70)',color:'#fff',font:'700 12px Arial'})}};
+draw();}
+</script>
+</body></html>
