@@ -984,11 +984,16 @@ const a=add;add=(n,p,t)=>{if(!on())return a(n,p,t);
  else return a(n,p,t);
  size='M';qty=0};
 const d=drink;drink=n=>{if(!on())return d(n);ed.z=z();ed.drink=ed.z+' '+n;size='M'};
-const dr=draw;draw=()=>{if(!on())ed=null;dr();const l=o[sel],it=$('list').querySelector('.it.cur');
- if(!it||!l||!l.meal||l.type==='h')return;
- const b=document.createElement('button');b.textContent=ed?'Zakończ edycję':'Edytuj zestaw';
- b.style.cssText=`display:block;width:100%;height:34px;margin-top:4px;border:0;border-radius:5px;font:700 13px Arial;color:#fff;background:${ed?'#c8201c':'#177a3c'}`;
- b.onclick=e=>{e.stopPropagation();ed=ed?null:l;size='M';draw()};it.append(b)};
+const dr=draw;draw=()=>{if(!on())ed=null;dr();const l=o[sel],h=$('top2');
+ if(!h||view||$('over').style.display==='flex'||!l||!l.meal||l.type==='h')return;
+ /* obok „Zastąp”; bez grilla (np. nuggetsy, wrap) w wolnym miejscu panelu */
+ const grill=burger(l),row=61,col=grill?8:6;
+ if(grill){const r=[...h.children].filter(x=>x.style.top==='61px'&&x.textContent!=='Zastąp');
+  if(r.length>8)r.forEach((x,i)=>{x.style.left=5+i*63+'px';x.style.width='61px'})}
+ const b=document.createElement('button');b.className='tl';b.innerHTML=`<span>${ed?'Zakończ edycję':'Edytuj zestaw'}</span>`;
+ b.style.cssText=`position:absolute;left:${5+col*71}px;top:${row}px;width:64px;height:55px;white-space:normal`;
+ b.style.setProperty('background',ed?'#c8201c':'#177a3c','important');
+ b.onclick=()=>{ed=ed?null:l;size='M';draw()};h.append(b)};
 draw();}
 </script>
 </body></html>
