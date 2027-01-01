@@ -969,4 +969,11 @@ const dr=draw;draw=()=>{dr();
   else if(t==='Dostawa')slab(b,'#ee4438','#b81812')}};
 draw();}
 </script>
+<script>
+{const prev=drink;drink=n=>{const l=o[sel],z=size==='XS'?'S':size;
+ if(l&&l.meal&&l.type!=='h'&&!l.drink){l.z=z;l.drink=z+' '+n;qty=0}
+ else if(l&&l.type==='h')return prev(n);
+ else{size=z;add(n,8,'s')}
+ size='M'};}
+</script>
 </body></html>
