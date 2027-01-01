@@ -1,5 +1,5 @@
 <!doctype html><html lang="pl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Kasa restauracyjna</title>
 <meta name="claude:search" content="Dotykowa kasa restauracji typu fast food po polsku. Nabijanie produktów, zestawów i zmian składników oraz płatność gotówką lub kartą.">
 <style>
@@ -137,6 +137,9 @@ body{background:#0e1216;font-family:"Segoe UI",Roboto,Arial,sans-serif}
 #pn .tl span{color:#fff;font-size:9px;font-weight:700;width:100%;flex:none;min-height:20px;display:flex;align-items:center;justify-content:center;line-height:1}
 #pn .tl span:only-child{flex:1;font-size:11px}#pn .tl svg{width:100%;height:40px}#pn .tl.on{filter:brightness(.6);transform:translateY(2px)}
 #s #r.hmt #grid .hd,#pn .tl span[style*="f4b919"]{background:#f4b919!important;color:#111;text-shadow:none}
+
+*{touch-action:pan-x pan-y!important}
+html,body{overscroll-behavior:none}
 </style></head><body><div id="s">
 <div id="top"><span>FAST POINT v5 · Kasa 01 · Zamówienie <span id="no">1</span></span><span id="clk"></span></div>
 <div id="main"><div id="left"><div id="list"></div><div id="sum"></div><button id="last">Pokaż ostatnią sprzedaż</button></div>
@@ -461,7 +464,8 @@ const draw5=draw;draw=()=>{draw5();const paying=$('over').style.display==='flex'
  if(prices)for(const b of $('grid').children){const n=b.querySelector('.hd'),f=n&&Object.values(P).flat().find(x=>x[0]===n.textContent);if(f)n.textContent+=' '+f[2]+' zł'}
  const h=box('top1');
  if(!view&&!paying&&!$('top2').children.length){$('info').style.display='';
-  add_(h,4,0,'Przywołaj numer',()=>{if(held.length&&!o.length)hold();else alertBar=held.length?'Najpierw dokończ to zamówienie':'Brak odłożonych zamówień'},'#6d3a96',true);
+  add_(h,4,0,'Przywołaj numer',()=>window.orderList(false),'#6d3a96',true);
+  add_(h,3,0,'Odebrane',()=>window.orderList(true),'#168044',true);
   add_(h,5,0,'Podgląd sprzedaży',()=>show(prev,[['Zamknij',hide,'#c8201c']]),'#b3242a',true);
   add_(h,7,0,'Zamówienie mobilne',()=>alertBar='Brak zamówień mobilnych','#777f86');
   add_(h,8,0,'Grill',()=>{if(burger(cur()))grill();else alertBar='Najpierw wybierz burgera'},'#177a3c',true);
@@ -659,7 +663,8 @@ try{if(window.mqtt){mq=mqtt.connect('wss://broker.hivemq.com:8884/mqtt');mq.on('
 const copy=r=>({...r,cards:(r.cards||[]).filter(c=>card_(c.code)).map(c=>({code:c.code,balance:card_(c.code).balance}))});
 function showRec(r,ask){const out=r.ret;win((out?'Paragon zwrotu ':'Paragon ')+r.no,
  `<div>Zamówienie nr <b>${r.order}</b>, ${E(r.date)}</div>${r.items.map(i=>`<div class="ln"><span>${i.qty} × ${E(i.name)}</span><span>${zl(i.sum)}</span></div>`).join('')}<div class="ln total"><b>${out?'Zwrot':'Suma'}</b><b>${zl(r.total)}</b></div><div style="white-space:pre-line">${E((r.pay||'').replace(/\n?NUMER ZAMÓWIENIA.*/,''))}</div><div class="bc"><svg data-c="P${r.no}"></svg></div>${copy(r).cards.map(c=>`<div class="bc">Karta podarunkowa<br><svg data-c="${E(c.code)}"></svg></div>`).join('')}${ask?'<p><b>Czy drukować paragon?</b></p>':''}`,
- [[ask?'Drukuj':'Drukuj kopię',()=>{print({...copy(r),copy:!ask});close()},'g']])}
+ ask&&out?[['Drukuj',()=>{print({...copy(r),copy:false});askCopy(r)},'g'],['Nie drukuj',()=>askCopy(r),'']]:[[ask?'Drukuj':'Drukuj kopię',()=>{print({...copy(r),copy:!ask});close()},'g']])}
+function askCopy(r){win('Paragon zwrotu','<p><b>Czy drukować kopię paragonu zwrotu z podpisem?</b></p>',[['Tak',()=>{close();print({...copy(r),copy:true})},'g'],['Nie',()=>close(),'']])}
 const nextNo=()=>{const n=(load('kasaRestRecNo')||100000)+1;keep('kasaRestRecNo',n);return String(n)};
 const done0=done;done=(g,how)=>{const t=r2(total()),order=no,lines=o.slice();
  const kc=gcPart&&gcPart.o===o?card_(gcPart.code):null,used=kc?Math.min(kc.balance,t):0,code=used?kc.code:'';gcPart=null;
@@ -836,5 +841,26 @@ const b=document.createElement('button');b.textContent='Logowanie';q('tb').appen
 b.onclick=()=>{d.querySelectorAll('input').forEach(i=>i.value='');q('u-code').value=get('kasaLoginCode');say('');bars();d.hidden=false};
 q('lk-out').addEventListener('click',()=>d.hidden=true);
 })();
+/* przywoływanie i odbiór zamówień: lista po lewej */
+(()=>{const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let mode=null,pick=null,len=0,note='';
+const pending=()=>{const st=load('kasaRestCalls',{}),today=new Date().toLocaleDateString('pl-PL');return load('kasaRestRec',[]).filter(r=>!r.ret&&r.date.startsWith(today)&&st[r.no]===(mode==='odbior'?'called':undefined)&&r.items.some(i=>!/^(Karta podarunkowa|Doładowanie|Darowizna)/.test(i.name)))};
+const row=(cls,title,lines,fn)=>{const x=document.createElement('div');x.className=cls;const h=document.createElement('div');h.className='h';h.textContent=title;x.append(h,...lines.map(t=>{const y=document.createElement('div');y.textContent=t;return y}));x.onclick=fn;document.getElementById('list').append(x)};
+const before=draw;draw=()=>{before();if(mode&&o.length!==len)mode=pick=null;if(!mode)return;
+ const list=pending(),name=mode==='odbior'?'Odebrane':'Przywołaj numer';document.getElementById('list').innerHTML='';
+ row('it',mode==='odbior'?'Do odbioru':'Do przywołania',[note||(pick?'Naciśnij „'+name+'”, aby potwierdzić':list.length?'Kliknij zamówienie':'Brak zamówień'),'Dotknij tutaj, aby zamknąć listę'],()=>{mode=pick=null;draw()});
+ for(const r of list)row(pick===r.no?'it cur':'it','Zamówienie nr '+r.order,r.items.map(i=>i.qty+' × '+i.name),()=>{pick=r.no;note='';draw()})};
+window.orderList=pickup=>{const m=pickup?'odbior':'wolaj';
+ if(mode!==m){mode=m;pick=null;note='';len=o.length}
+ else if(pick){const st=load('kasaRestCalls',{}),r=pending().find(x=>x.no===pick);if(r){st[r.no]=pickup?'picked':'called';try{localStorage.setItem('kasaRestCalls',JSON.stringify(st));note=(pickup?'Odebrane: nr ':'Przywołano: nr ')+r.order}catch(e){note='Nie udało się zapisać.'}}pick=null}
+ else mode=null;
+ draw()};
+document.getElementById('lk-out').addEventListener('click',()=>{mode=pick=null;draw()});
+})();
+/* blokada przybliżania i oddalania */
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+window.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false});
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 </script>
 </body></html>
