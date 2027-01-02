@@ -1402,9 +1402,28 @@ function mealWindow(l,step){return;let z='L';if(picked==='S')z='S';
  box.append(el('button',GREY+';margin:8px',step==='f'?'+ Nowe frytki':'+ Nowy napój',()=>{d.remove();admin('add',{type:step,done:x=>{if(step==='f'){setSide(l,x.n,x.extra,z);if(!l.drink)mealWindow(l,'d')}else setCup(l,x.n,x.extra,z)}})}),el('button',GREY+';margin:8px','Później',()=>d.remove()))}
 function makeMeal_(){const l=o[sel];
  if(l&&l.type==='h'){mealWindow(l,'d');return}
- if(!l||l.type==='g'||l.type==='h'||l.lp||['Napoje','Kawy'].some(t=>items(t).some(x=>x[0]===l.b))||D.some(x=>x[0]===l.b)){alertBar='Najpierw wybierz produkt do zestawu';return}
- if(!l.meal){l.meal=true;l.p+=8}else l.p-=(l.fx||0)+(l.dx||0);
- l.fx=l.dx=0;l.fr=false;l.side='(wybierz frytki)';l.drink=null;mealWindow(l,'f')}
+ if(!l||l.type==='g'||l.lp||['Napoje','Kawy'].some(t=>items(t).some(x=>x[0]===l.b))||D.some(x=>x[0]===l.b)){alertBar='Najpierw wybierz produkt do zestawu';return}
+ mealSize(l)}
+const shut=()=>$('mg')?.remove(),wide=';display:block;width:90%;margin:6px auto';
+function mealSize(l){const w=window.KS.box('Zestaw: '+l.b);w.text('Wybierz zestaw. Frytki i napój dotknij potem na kasie.');
+ for(const[t,z]of[['Zwykły zestaw','S'],['Powiększony zestaw +3 zł','L']])w.B(t,()=>{shut();if(!o.includes(l))return;
+  if(!l.meal){l.meal=true;l.p+=8}else l.p-=(l.fx||0)+(l.dx||0);
+  const big=z==='L'?3:0;l.p+=big-(l.big||0);l.big=big;l.ms=l.z=z;l.fx=l.dx=0;l.fr=false;l.side='(wybierz frytki)';l.drink=null;draw()},w.b).style.cssText+=wide;
+ w.B('Zamknij',shut)}
+/* kafel zakręconych frytek: tylko przy powiększonym zestawie */
+{const d=draw;draw=()=>{d();const l=o[sel];if(cat!=='Lunch'||view||!l||l.ms!=='L'||!l.meal||FRIES().some(x=>/zakręc/i.test(x[0])))return;
+ const g=$('grid'),taken=[...$('r').querySelectorAll('button')].filter(b=>b.offsetParent);
+ for(const y of[391,459,323,255])for(let c=1;c<8;c++){const x=5+c*71;if(taken.some(b=>b.offsetLeft<x+60&&b.offsetLeft+b.offsetWidth>x+4&&b.offsetTop<y+60&&b.offsetTop+b.offsetHeight>y+4))continue;
+  const t=el('button','','Zakręcone frytki',()=>{l.fr=true;l.side='Zakręcone frytki L';draw()});t.className='cfg';g.append(t);
+  paint(t,{position:'absolute',left:x+'px',top:y+'px',width:'64px',height:'64px',background:'#c8201c',color:'#fff',font:'700 11px Arial','white-space':'normal',padding:'2px'});return}}}
+/* pilnuje rozmiaru zestawu także przy wyborze z ekranu */
+{const d=draw;draw=()=>{for(const l of o){if(!l.ms)continue;
+ if(!l.meal){l.p-=l.big||0;delete l.big;delete l.ms;continue}
+ if(l.side&&!/^\(/.test(l.side)){const n=l.side.replace(/ (XS|S|M|L)$/,'');
+  const ok=/frytki/i.test(n)&&!(l.ms==='S'&&/zakręc/i.test(n));
+  if(!ok){alertBar=/zakręc/i.test(n)?'Zakręcone frytki tylko w powiększonym zestawie':'W zestawie tylko frytki';l.p-=l.fx||0;l.fx=0}
+  l.side=(ok?n:'Frytki')+' '+l.ms}
+ if(l.drink)l.drink=l.ms+' '+l.drink.replace(/^(XS|S|M|L) /,'');l.z=l.ms}d()}}
 /* rodzaj frytek dotknięty na ekranie trafia do czekającego zestawu */
 const add2=add;add=(n,pr,t)=>{const l=o[sel],f=added().find(x=>x.n===n&&x.role==='f');if(f&&l&&l.meal&&l.type!=='h'&&!l.fr){setSide(l,n,f.extra,picked==='S'?'S':'L');return}add2(n,pr,t)};
 
