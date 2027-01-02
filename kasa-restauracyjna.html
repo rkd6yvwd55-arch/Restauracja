@@ -1538,7 +1538,7 @@ const dr=draw;draw=()=>{dr();name();
  if(!fx.length)fxOk=false;else if(!full){
   const hid=locked_(),rm=fx.filter(b=>hid.includes(b.textContent.trim()));rm.forEach(b=>b.remove());
   if(rm.length){const m=el('button','','Zaloguj menedżera',()=>mgrLogin(()=>{fxOk=true;draw()}));m.className='cfg';$('fx').append(m);
-   paint(m,{position:'absolute',left:'150px',top:'310px',width:'190px',height:'80px',background:'#5f2d86',color:'#fff',font:'700 18px Arial'})}}
+   paint(m,{position:'absolute',left:'8px',top:'8px',width:'88px',height:'80px',padding:'3px','white-space':'normal','line-height':'1.15',font:"700 12px 'Roboto Condensed','Arial Narrow',sans-serif",border:'0','border-radius':'0',background:'#5f2d86',color:'#fff','box-shadow':'inset 3px 3px 0 #fff6,inset -3px -3px 0 #0006,2px 2px 3px #0005'})}}
  if($('over').style.display!=='flex'){const b=el('button','','Mene\u00addżer',panel);b.className='cfg';$('side').append(b);XY(b,9,5);
   paint(b,{position:'absolute',width:'62px',height:'62px','border-radius':'50%',border:'1px solid #0006',background:'radial-gradient(circle at 40% 30%,#8a5bd0,#3d1a70)',color:'#fff',font:'700 12px Arial'})}};
 draw();}
