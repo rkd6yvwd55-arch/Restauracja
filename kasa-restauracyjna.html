@@ -1296,7 +1296,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#cats button');i
 /* zmiana ceny, produkty, zestawy */
 const TABS=['Śniadanie','Lunch','Sałatki','Napoje','Kawy','Desery','Happy Meal'];
 const added=()=>load('kasaNowe',[]),priced=()=>load('kasaCeny',{}),gone=()=>load('kasaUkryte',[]);
-const add1=add;add=(n,pr,t)=>add1(n,priced()[n]??pr,t);
+const add1=add;add=(n,pr,t)=>add1(n,load('kasaOferta',{})[n]||(priced()[n]??pr),t);
 const base=tab=>tab==='Lunch'&&window.PG2?window.PG2.flat().map(x=>[x[0],x[3]]):(P[tab]||[]).map(x=>[x[0],x[2]]);
 const items=tab=>[...base(tab),...added().filter(x=>x.cat===tab).map(x=>[x.n,x.price])];
 const shown=tab=>items(tab).filter(x=>!gone().includes(x[0]));
@@ -1307,6 +1307,40 @@ const label=(w,t,x,y)=>w.append(el('div',`position:absolute;left:${x}px;top:${y}
 const select=list=>{const s=el('select');for(const[v,t]of list){const op=el('option','',t);op.value=v;s.append(op)}return s};
 const button=(w,t,x,y,wd,col,fn)=>{const b=el('button','',t,fn);w.append(b);paint(b,{position:'absolute',left:x+'px',top:y+'px',width:wd+'px',height:'60px',background:col,color:'#fff',font:'700 17px Arial','border-radius':'6px'});return b};
 const num=t=>+String(t).replace(',','.')||0;
+/* edycja produktu i oferta specjalna */
+const taken=(t,own)=>{const names=load('kasaNazwy',{});return[...TABS.flatMap(items),...D].some(x=>x[0]!==own&&[x[0],names[x[0]]||x[0]].some(y=>y.toLowerCase()===t.toLowerCase()))};
+function editProducts(){$('adm')?.remove();
+ const d=layer(`<div style="${SUNK};margin:6px 14px;padding:8px;font:700 18px Arial">Edytuj produkty</div><div class="bd" style="${SUNK};margin:6px 14px;padding:10px;text-align:left;font:700 14px Arial;max-height:52vh;overflow:auto"></div><div class="er" style="font-weight:700;min-height:20px"></div><div class="ft" style="display:flex;gap:8px;justify-content:center;padding:6px"></div>`);d.id='adm';
+ const q=c=>d.querySelector(c),bd=q('.bd'),msg=q('.er');
+ const field=(t,n)=>{const w=el('label','display:block;margin-bottom:8px',t);n.style.cssText='display:block;width:100%;box-sizing:border-box;height:40px;margin-top:3px;font:18px Arial;background:#fff;color:#111;border:2px inset #ddd';w.append(n);bd.append(w);return n};
+ const check=t=>{const w=el('label','display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:16px'),c=el('input','width:26px;height:26px');c.type='checkbox';w.append(c,t);bd.append(w);return c};
+ const select=list=>{const x=el('select');for(const t of list){const op=el('option','',t);op.value=t;x.append(op)}return x};
+ const tab=field('Zakładka',select(TABS)),prod=field('Produkt',select([]));tab.value=TABS.includes(cat)?cat:'Lunch';
+ const name=field('Nazwa',el('input'));name.maxLength=24;
+ const img=el('img','display:block;width:120px;height:96px;object-fit:cover;border:1px solid #888;margin-bottom:4px'),bar=el('div','display:flex;gap:6px;margin-bottom:8px');let pend;
+ const show=()=>{const u=pend===undefined?imgOf(prod.value):pend||REAL[prod.value];img.style.display=u?'block':'none';if(u)img.src=u};
+ bar.append(el('button',GREY+';height:44px','Zmień zdjęcie',()=>{const f=el('input');f.type='file';f.accept='image/*';f.onchange=()=>{const m=new Image(),u=URL.createObjectURL(f.files[0]);m.onload=()=>{const c=el('canvas');c.width=160;c.height=128;const k=Math.max(160/m.width,128/m.height);c.getContext('2d').drawImage(m,(160-m.width*k)/2,(128-m.height*k)/2,m.width*k,m.height*k);pend=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(u);show()};m.onerror=()=>msg.textContent='Nie udało się wczytać zdjęcia';m.src=u};f.click()}),
+  el('button',GREY+';height:44px','Usuń własne zdjęcie',()=>{pend=null;show()}));bd.append(img,bar);
+ const price=field('Cena w zł',el('input'));price.inputMode='decimal';
+ const on=check('Oferta specjalna'),sale=field('Cena w ofercie w zł (puste = bez zmiany ceny)',el('input'));sale.inputMode='decimal';
+ const vis=check('Widoczny w kasie');
+ bd.append(el('button',GREY+';height:44px;margin-right:6px','Zmień miejsce kafelka',()=>{if(gone().includes(prod.value))return msg.textContent='Najpierw przywróć produkt';window.moving={tab:tab.value,key:prod.value};d.remove();cat=tab.value;hide();window.gOff=o[sel];draw()}),
+  el('button',GREY+';height:44px','Domyślne miejsce',()=>{const m=load('kasaMiejsca',{});delete m[tab.value+'|'+prod.value];save('kasaMiejsca',m);draw();msg.style.color='#126b12';msg.textContent='Przywrócono miejsce'}));
+ const one=()=>{const x=items(tab.value).find(x=>x[0]===prod.value);if(!x)return;const o_=load('kasaOferta',{});price.value=priced()[x[0]]??x[1];on.checked=x[0] in o_;sale.value=o_[x[0]]||'';sale.disabled=!on.checked;vis.checked=!gone().includes(x[0]);name.value=load('kasaNazwy',{})[x[0]]||x[0];pend=undefined;show()};
+ const fill=keep=>{prod.innerHTML='';const o_=load('kasaOferta',{});for(const[n]of items(tab.value)){const op=el('option','',(n in o_?'★ ':'')+(load('kasaNazwy',{})[n]||n)+(gone().includes(n)?' (ukryty)':''));op.value=n;prod.append(op)}if(keep)prod.value=keep;one()};
+ tab.onchange=()=>{msg.textContent='';fill()};prod.onchange=()=>{msg.textContent='';one()};on.onchange=()=>sale.disabled=!on.checked;fill();
+ const b_=(t,fn)=>q('.ft').append(el('button',GREY,t,fn));
+ b_('Zapisz',()=>{const n=prod.value,v=num(price.value),sv=num(sale.value);msg.style.color='#a30f0f';
+  if(!n||!(v>0&&v<=1000))return msg.textContent='Wpisz cenę większą od 0, do 1000 zł';
+  if(on.checked&&sale.value.trim()&&!(sv>0&&sv<v))return msg.textContent='Cena w ofercie musi być niższa niż zwykła';
+  const nn=name.value.trim(),names=load('kasaNazwy',{});
+  if(!nn)return msg.textContent='Wpisz nazwę';if(taken(nn,n))return msg.textContent='Taka nazwa już jest';
+  if(nn===n)delete names[n];else names[n]=nn;save('kasaNazwy',names);
+  if(pend!==undefined){if(pend)ph[n]=pend;else delete ph[n];save('zdj',ph);pend=undefined}
+  const c=priced(),o_=load('kasaOferta',{});c[n]=v;if(on.checked)o_[n]=sale.value.trim()?sv:0;else delete o_[n];
+  save('kasaCeny',c);save('kasaOferta',o_);save('kasaUkryte',[...gone().filter(x=>x!==n),...(vis.checked?[]:[n])]);fill(n);draw();msg.style.color='#126b12';msg.textContent='Zapisano: '+nn});
+ b_('Dodaj nowy',()=>{d.remove();admin('add')});b_('Zamknij',()=>{d.remove();draw()})}
+window.KS.edit=editProducts;
 function admin(kind,preset){$('adm')?.remove();
  const d=layer(`<div style="${SUNK};margin:8px 14px;padding:10px;font:700 18px Arial">${{price:'Zmień cenę',add:'Dodaj produkt',del:'Usuń produkt'}[kind]}</div><div class="bd" style="${SUNK};margin:8px 14px;padding:10px;text-align:left"></div><div class="er" style="color:#a30f0f;font-weight:700"></div><div class="ft" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px"></div>`);d.id='adm';
  const q=c=>d.querySelector(c),bd=q('.bd'),msg=q('.er'),close=()=>{d.remove();draw()};
@@ -1315,15 +1349,17 @@ function admin(kind,preset){$('adm')?.remove();
  if(kind==='add'){const type=field('Co dodajesz?',select([['','Zwykły produkt'],['b','Burger (grill i zestaw)'],['f','Frytki do zestawu'],['d','Napój']]));
   const name=field('Nazwa',el('input'));name.maxLength=24;const tab=field('Zakładka',select(TABS.map(t=>[t,t])));tab.value=TABS.includes(cat)?cat:'Lunch';
   const price=field('Cena w zł',el('input'));price.inputMode='decimal';const extra=field('Dopłata w zestawie (zł)',el('input'));extra.inputMode='decimal';extra.value='0';
-  const sync=()=>{extra.parentNode.style.display=type.value==='f'||type.value==='d'?'block':'none';if(type.value==='d')tab.value='Napoje';tab.disabled=type.value==='d'};
+  const sale=el('input','width:26px;height:26px;vertical-align:middle;margin-right:8px');sale.type='checkbox';const sl=el('label','display:block;margin-bottom:8px;font:700 16px Arial');sl.append(sale,'Oferta specjalna');bd.append(sl);
+   const sync=()=>{extra.parentNode.style.display=type.value==='f'||type.value==='d'?'block':'none';if(type.value==='d')tab.value='Napoje';tab.disabled=type.value==='d'};
   if(preset){type.value=preset.type;type.parentNode.style.display='none';tab.parentNode.style.display='none';tab.value='Lunch'}
   type.onchange=sync;sync();
   const go=withPhoto=>{const n=name.value.trim(),v=num(price.value),k=type.value;
    if(!n||!(v>0&&v<=1000))return msg.textContent='Wpisz nazwę i cenę (do 1000 zł)';
-   if([...TABS.flatMap(items),...D].some(x=>x[0].toLowerCase()===n.toLowerCase()))return msg.textContent='Taki produkt już jest (usunięty przywrócisz w „Usuń produkt”)';
+   if(taken(n))return msg.textContent='Taki produkt już jest (usunięty przywrócisz w „Usuń produkt”)';
    const item={n,cat:tab.value,price:v,extra:Math.max(0,num(extra.value)),role:k,type:k==='b'?'b':k==='d'||tab.value==='Napoje'||tab.value==='Kawy'?'s':''};
-   d.remove();
-   if(preset){save('kasaNowe',[...added(),item]);preset.done(item);draw();if(withPhoto)photo(n);return}
+    const o_=load('kasaOferta',{});if(sale.checked)o_[n]=0;else delete o_[n];save('kasaOferta',o_);
+    d.remove();
+    if(preset){save('kasaNowe',[...added(),item]);preset.done(item);draw();if(withPhoto)photo(n);return}
    placing={photo:withPhoto,item};cat=tab.value;hide();window.gOff=o[sel];draw()};
   btn_(preset?'Dodaj do zestawu':'Wybierz miejsce',()=>go(false));btn_(preset?'Dodaj ze zdjęciem':'Miejsce i zdjęcie',()=>go(true))}
  else{const tab=field('Zakładka',select(TABS.map(t=>[t,t])));tab.value=TABS.includes(cat)?cat:'Lunch';
@@ -1380,7 +1416,7 @@ const dr=draw;draw=()=>{dr();
    const m=b.querySelector('img');if(m)paint(m,{width:'100%',height:'74px','object-fit':'contain',background:'#fff',transform:'none'})})}
  for(const b of box?box.querySelectorAll('button'):[])if(b.textContent.trim()==='Extra sos')paint(b,{position:'absolute',left:'502px',top:'50px',width:'64px',height:'64px','border-radius':'50%','z-index':tiles.length?'22':'auto',transform:'none'});
  board();
- const f=$('fx');if(f&&f.children.length)for(const[t,x,y,k]of[['Zmień cenę',400,200,'price'],['Dodaj produkt',400,310,'add'],['Usuń produkt',202,200,'del']]){const b=el('button','',t,()=>{[...$('side').children].find(q=>q.textContent==='Funkcje')?.click();admin(k)});f.append(b);
+ const f=$('fx');if(f&&f.children.length)for(const[t,x,y,k]of[['Dodaj produkt',400,310,'add'],['Usuń produkt',202,200,'del']]){const b=el('button','',t,()=>{[...$('side').children].find(q=>q.textContent==='Funkcje')?.click();admin(k)});f.append(b);
   paint(b,{position:'absolute',left:x+'px',top:y+'px',width:'88px',height:'86px',background:'#a86b00',color:'#fff',font:'700 13px Arial','white-space':'normal','border-radius':'0'})}
  const paying=$('over').style.display==='flex';
  if(!view&&cat!=='Gift'){const meals=[...$('side').children].filter(b=>/^(Meal|Zestaw|Make \/ Change Meal)$/.test(b.textContent.trim()));
@@ -1390,7 +1426,7 @@ const dr=draw;draw=()=>{dr();
  const off=gone(),hideBtn=b=>paint(b,{display:'none'});
  if(cat!=='Gift')[...$('grid').children].forEach((b,i)=>{const x=(P[cat]||[])[i];if(x&&off.includes(x[0]))hideBtn(b)});
  [...$('drinks').children].forEach((b,i)=>{if(D[i]&&off.includes(D[i][0]))hideBtn(b)});
- const cells=()=>{const taken=[...$('r').querySelectorAll('button')].filter(b=>b.offsetParent),free=[];
+ const cells=()=>{window.applyPos?.();const taken=[...$('r').querySelectorAll('button')].filter(b=>b.offsetParent),free=[];
   for(const y of[255,323,391,459])for(let c=1;c<8;c++){const x=5+c*71;if(!taken.some(b=>b.offsetLeft<x+60&&b.offsetLeft+b.offsetWidth>x+4&&b.offsetTop<y+60&&b.offsetTop+b.offsetHeight>y+4))free.push([x,y])}return free};
  const tile=(x,y,fn)=>{const b=el('button','',null,fn);$('grid').append(b);paint(b,{position:'absolute',left:x+'px',top:y+'px',width:'64px',height:'64px',display:'flex','flex-direction':'column-reverse','justify-content':'flex-end',padding:'0',background:'#fff',color:'#111',overflow:'hidden'});return b};
  for(const x of added().filter(x=>x.cat===cat&&!off.includes(x.n))){const free=cells(),at=free.find(c=>x.pos&&c[0]===x.pos[0]&&c[1]===x.pos[1])||free[0];if(!at)break;
@@ -1475,6 +1511,7 @@ const menu=()=>{const w=box('Dodatkowe funkcje');
  w.row('Usuń złożone zamówienie',()=>orders('Usuń zamówienie',remove));
  w.row(swap?'Przerwij zamianę zamówienia':'Zamień złożone zamówienie',()=>{if(swap){swap=null;o=[];sel=-1;return close()}
   if(o.length){w.text('Najpierw zakończ bieżące zamówienie.');return}close();window.KS.swap(r=>{swap={r,boss};alertBar=`Zamiana zam. ${r.order}: nabij nowe za min. ${zl(r.total)}`;draw()})});
+ w.row('Edytuj produkty i oferty specjalne',()=>{close();window.KS.edit()});
  w.row('Rabat na bieżące zamówienie',discount);w.row('Raport dnia na żywo',report);
  w.row('Konta pracowników',accounts);w.row('Blokady dla zwykłych kont',fnConfig);w.row('Dziennik menedżera',()=>{const w=box('Dziennik menedżera');w.text(J('kasaDziennik',[]).slice(-40).reverse().join('\n')||'Brak wpisów');w.B('Wróć',menu)});
  w.B('Zamknij',close)}
@@ -1543,4 +1580,22 @@ const dr=draw;draw=()=>{dr();name();
   paint(b,{position:'absolute',width:'62px',height:'62px','border-radius':'50%',border:'1px solid #0006',background:'radial-gradient(circle at 40% 30%,#8a5bd0,#3d1a70)',color:'#fff',font:'700 12px Arial'})}};
 draw();}
 </script>
+<style>.oferta{overflow:hidden!important}#r button.oferta.oferta::after{content:'OFERTA'!important;display:block!important;position:absolute!important;inset:auto auto 10px -18px!important;width:70px!important;height:13px!important;transform:rotate(45deg)!important;background:#d10f0f!important;color:#fff!important;font:900 9px/13px Arial!important;text-align:center!important;border:0!important;box-shadow:0 1px 3px #0007!important;opacity:1!important;z-index:6!important;pointer-events:none!important}</style>
+<script>{const get=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const fix0=fix;fix=l=>{fix0(l);const t=get('kasaNazwy')[l.b];if(t)l.n=l.n.replace(l.b,()=>t)};
+const keyOf=b=>b.dataset.k||(b.dataset.k=b.textContent.replace(/\u00ad/g,'').trim());
+window.applyPos=()=>{const m=get('kasaMiejsca');for(const b of document.querySelectorAll('#grid button:not(.cfg)')){const q=m[cat+'|'+keyOf(b)];if(q){b.style.setProperty('left',q[0]+'px','important');b.style.setProperty('top',q[1]+'px','important')}}};
+const movers=()=>{const mv=window.moving;if(!mv)return;if(cat!==mv.tab){window.moving=null;return}
+ const g=$('grid'),tiles=[...g.querySelectorAll('button:not(.cfg)')].filter(b=>b.offsetParent),me=tiles.find(b=>keyOf(b)===mv.key);
+ const put=(list)=>{const m=get('kasaMiejsca');for(const[k,x,y]of list)m[cat+'|'+k]=[x,y];try{localStorage.setItem('kasaMiejsca',JSON.stringify(m))}catch(e){}window.moving=null;alertBar='Przeniesiono kafelek';draw()};
+ const mark=(host,x,y,t,fn,col)=>{const b=document.createElement('button');b.className='cfg';b.textContent=t;b.onclick=fn;b.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:64px;height:64px;z-index:30;font:900 26px Arial;border:3px dashed #a86b00;background:${col};color:#111;padding:0`;host.append(b);return b};
+ if(me){const from=[me.offsetLeft,me.offsetTop],others=[...$('r').querySelectorAll('button')].filter(b=>b.offsetParent&&!tiles.includes(b));
+  for(const y of[255,323,391,459,527,595])for(let c=1;c<8;c++){const x=5+c*71,hit=l=>l.offsetLeft<x+60&&l.offsetLeft+l.offsetWidth>x+4&&l.offsetTop<y+60&&l.offsetTop+l.offsetHeight>y+4;
+   if(!tiles.some(hit)&&!others.some(hit))mark(g,x,y,'+',()=>put([[mv.key,x,y]]),'#fff7c2')}
+  for(const t of tiles)mark(g,t.offsetLeft,t.offsetTop,t===me?'✓':'⇄',t===me?()=>{window.moving=null;draw()}:()=>put([[mv.key,t.offsetLeft,t.offsetTop],[keyOf(t),...from]]),t===me?'#7fd17fcc':'#fff9')}
+ const c=mark($('side'),5,527,'Anuluj',()=>{window.moving=null;draw()},'#c8201c');c.style.color='#fff';c.style.font='700 13px Arial';
+ $('sum').textContent=me?'Dotknij „+” albo „⇄”, aby przenieść':'Przejdź na drugą stronę zakładki'};
+const d=draw;draw=()=>{d();window.applyPos();const o_=get('kasaOferta'),names=get('kasaNazwy');
+ for(const b of document.querySelectorAll('#grid button,#drinks button,#top3 button')){if(b.classList.contains('cfg'))continue;const key=keyOf(b),on=key in o_;b.classList.toggle('oferta',on);if(on&&getComputedStyle(b).position==='static')b.style.position='relative';
+  if(names[key]){const w=document.createTreeWalker(b,NodeFilter.SHOW_TEXT);let t;while(t=w.nextNode())if(t.nodeValue.replace(/\u00ad/g,'').trim()===key)t.nodeValue=names[key]}}movers()};draw();}</script>
 </body></html>
