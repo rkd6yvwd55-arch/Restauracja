@@ -1235,7 +1235,7 @@ function loyalty(){if(cur_card())return points();let v='';
 let after=false,dtPay=null,busy=false,dtOpen=false;
 const queue=()=>load('kasaDT',[]);
 for(const x of queue())no=Math.max(no,x.no+1);
-function sendScreen(){if(ret){alertBar='Najpierw zakończ zwroty';return}if(!o.length){alertBar='Najpierw złóż zamówienie';return}
+function sendScreen(){if(ret){alertBar='Najpierw zakończ zwroty';return}if(o.length&&!pack){alertBar='Wybierz: Tacka lub Torba';return}if(!o.length){alertBar='Najpierw złóż zamówienie';return}
  const bad=o.flatMap(miss)[0];if(bad){alertBar=bad;return}
  const w=el('div');w.id='dts';$('main').style.position='relative';$('main').append(w);
  const sw='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 716 664" preserveAspectRatio="none" fill="none"><path d="M0 330Q30 120 170 50" stroke="#e89a1e" stroke-width="22" opacity=".85"/><path d="M0 390Q40 150 210 50" stroke="#ffd56a" stroke-width="7" opacity=".7"/><path d="M0 660Q250 520 716 615" stroke="#e8861a" stroke-width="40" opacity=".9"/><path d="M0 625Q260 505 716 592" stroke="#ffe08a" stroke-width="9"/></svg>';
@@ -1260,12 +1260,12 @@ function callBoard(){const pickup=callMode==='odbior',st=load('kasaRestCalls',{}
 const EXIT='<svg viewBox="0 0 40 30" width="40" height="30" fill="#111"><path d="M22 2h16v26H22v-4h12V6H22zM2 15l12-11v7h14v8H14v7z"/></svg><span>EXIT</span>';
 function board(){$('dtv')?.remove();if(dtPay||after)return;if(callMode)return callBoard();if(!dtOpen)return;const w=el('div');w.id='dtv';$('main').style.position='relative';$('main').append(w);
  w.append(el('div','position:absolute;left:0;right:0;top:0;height:24px;background:linear-gradient(#e8eaee,#b4b9c6);border-bottom:1px solid #777;font:700 12px/24px Arial;text-align:center;color:#333','Drive Thru'));
- for(const x of queue().filter(x=>x.ready!==false)){const b=el('button','',null,()=>{if(ret){dtOpen=false;alertBar='Najpierw zakończ zwroty';return draw()}
+ for(const x of queue()){const b=el('button','',null,()=>{if(ret){dtOpen=false;alertBar='Najpierw zakończ zwroty';return draw()}
    dtPay={id:x.id,o,sel,no,dine};pack=x.pack||'torba';o=x.items;sel=o.length-1;no=x.no;dine='drive thru';loyal=x.card?{o,code:x.card}:null;draw();pay();
    if($('over').style.display!=='flex')restore();draw()});b.className='win';
   window.ticket(b,x.no,x.pack,window.linesOf(x.items),x.items.reduce((a,l)=>a+price(l),0),'--- KONIEC ---');w.append(b)}
  const ex=el('button','','',()=>{dtOpen=false;board()});ex.className='exit';ex.innerHTML='<svg viewBox="0 0 40 30" width="40" height="30" fill="#111"><path d="M22 2h16v26H22v-4h12V6H22zM2 15l12-11v7h14v8H14v7z"/></svg><span>EXIT</span>';w.append(ex)}
-window.isDT=()=>!!dtPay;
+window.isDT=()=>!!dtPay;window.dtReady=()=>!!dtPay&&queue().find(x=>x.id===dtPay.id)?.ready!==false;
 function restore(){const s=dtPay;dtPay=null;o=s.o;sel=s.sel;no=s.no;dine=s.dine;gcPart=null;splitPay=null}
 const close0=close_;close_=()=>{close0();if(dtPay&&!busy){restore();draw()}};
 const done0_=done;done=(g,how)=>{const before=o,code=cur_card(),used=spent(),sum=o.filter(l=>l.type!=='g').reduce((a,l)=>a+price(l),0);
@@ -1644,8 +1644,8 @@ window.ticket=(b,no,pack,rows,total,foot)=>{const row=(cls,l,r)=>{const d=E_('sp
  for(const l of rows)row('r'+(l.sub?' sub':''),l.t,l.p!=null?num_(l.p):'');
  row('r ind','Suma',num_(total));row('r ind','Do zapłaty',num_(total));row('r','Nr zamówienia: '+no);row('r',foot)};
 const pay0=pay;pay=(...a)=>{if(o.length&&!pack){alertBar='Wybierz: Tacka lub Torba';draw();return}return pay0(...a)};
-const done0=done;done=(g,how)=>{const n=window.KS.recs().length,made=lines(o),pk=pack,fromDT=!!window.isDT?.();done0(g,how);
- const R=window.KS.recs();for(const r of R.slice(n)){r.lines=made;r.pack=pk;r.kds=fromDT||!made.length}S('kasaRestRec',R);pack=''};
+const done0=done;done=(g,how)=>{const n=window.KS.recs().length,made=lines(o),pk=pack,ready=!!window.dtReady?.();done0(g,how);
+ const R=window.KS.recs();for(const r of R.slice(n)){r.lines=made;r.pack=pk;r.kds=ready||!made.length}S('kasaRestRec',R);pack=''};
 let open=null,ok=new Set(),last={i:-1,t:0};
 const waiting=()=>{const today=new Date().toLocaleDateString('pl-PL');return[
  ...J('kasaRestRec',[]).filter(r=>r.kds===false&&!r.ret&&r.date.startsWith(today)).map(r=>({key:'r'+r.no,title:'Zamówienie nr '+r.order,no:r.order,total:r.total??(r.items||[]).reduce((a,i)=>a+i.sum,0),pack:r.pack,lines:r.lines,finish(){const R=window.KS.recs();for(const x of R)if(x.no===r.no)x.kds=true;S('kasaRestRec',R)}})),
@@ -1675,4 +1675,5 @@ const d=draw;draw=()=>{d();const h=$('top1'),bs=h?[...h.querySelectorAll('button
 #s :is(#dtv,#kds) :is(.win,.win *,.full,.full *){font-family:'Helvetica Neue',Tahoma,Arial,sans-serif!important;font-weight:500!important}
 #s :is(#dtv,#kds) :is(.win,.win *){font-size:13px!important;line-height:1.22!important}
 #s #kds .full .line{font-size:18px!important}#s #kds .full :is(.hh,.bag){font-size:19px!important}</style>
+<script>{const d=draw;draw=()=>{d();const l=o[sel];if(l&&((typeof P!=='undefined'&&(P['Kawy']||[]).some(x=>x[0]===l.b))||/kawa|latte|cappuccino|espresso|mocha|frapp/i.test(l.b||''))){const q=$('sosb');if(q)q.innerHTML=''}}}</script>
 </body></html>
